@@ -20,7 +20,16 @@ on:
           - dry-run
           - bootstrap
           - smoke-deepseek
+          - recheck
           - run
+      recheck_repo:
+        description: Exact repository for a manual recheck
+        required: false
+        type: string
+      recheck_pr:
+        description: Pull request number for a manual recheck
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -59,6 +68,8 @@ jobs:
       DEEPSEEK_MODEL: deepseek-chat
       LINE_APPROVAL_URL: ${{ vars.LINE_APPROVAL_URL }}
       MONITOR_SHARED_SECRET: ${{ secrets.MONITOR_SHARED_SECRET }}
+      RECHECK_REPO: ${{ github.event.inputs.recheck_repo }}
+      RECHECK_PR: ${{ github.event.inputs.recheck_pr }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,6 +91,12 @@ jobs:
             python monitor.py --list-events
           elif [[ "$MODE" == "smoke-deepseek" ]]; then
             python monitor.py --smoke-deepseek
+          elif [[ "$MODE" == "recheck" ]]; then
+            if [[ -z "$RECHECK_REPO" || -z "$RECHECK_PR" ]]; then
+              echo "recheck_repo and recheck_pr are required" >&2
+              exit 2
+            fi
+            python monitor.py --recheck-repo "$RECHECK_REPO" --recheck-pr "$RECHECK_PR"
           elif [[ "$MODE" == "bootstrap" ]]; then
             python monitor.py --bootstrap
           else

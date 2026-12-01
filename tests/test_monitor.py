@@ -167,6 +167,36 @@ class MonitorTests(unittest.TestCase):
         copied["repos"]["a/b"]["items"]["issue:1"] = {}
         self.assertEqual(state["repos"]["a/b"]["items"], {})
 
+    def test_forced_work_marks_manual_recheck(self):
+        class FakeGitHub:
+            def get(self, path):
+                if path.endswith("/issues/4"):
+                    return {
+                        "number": 4,
+                        "title": "Fix",
+                        "body": "Body",
+                        "state": "open",
+                        "user": {"login": "awdvgyj0013-ui"},
+                        "html_url": "https://example.test/pr/4",
+                        "updated_at": "2026-12-01T00:00:00Z",
+                        "pull_request": {},
+                    }
+                return {
+                    "number": 4,
+                    "title": "Fix",
+                    "body": "Body",
+                    "html_url": "https://example.test/pr/4",
+                    "head": {"sha": "a" * 40},
+                }
+
+            def get_all(self, path):
+                return []
+
+        section = {"items": {}}
+        work = monitor.forced_work(FakeGitHub(), "owner/repo", 4, section)
+        self.assertTrue(work["pending"]["manualRecheck"])
+        self.assertTrue(work["pending"]["head"])
+
 
 if __name__ == "__main__":
     unittest.main()

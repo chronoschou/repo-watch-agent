@@ -373,6 +373,44 @@ def discover_work(
     return work, snapshots
 
 
+def forced_work(
+    github: GitHubAPI,
+    repo: str,
+    number: int,
+    repo_section: dict[str, Any],
+) -> dict[str, Any]:
+    item = github.get(f"/repos/{repo}/issues/{number}")
+    if "pull_request" not in item:
+        raise RuntimeError(f"{repo} #{number} is not a pull request")
+    details = fetch_item_details(github, repo, item)
+    current = item_state(repo_section, details["key"])
+    snapshot = {
+        "bodyHash": text_hash(
+            str(item.get("title", "")),
+            str(item.get("body", "")),
+        ),
+        "headSha": ((details.get("pull") or {}).get("head") or {}).get("sha"),
+        "commentIds": event_ids(details["comments"]),
+        "reviewIds": event_ids(details["reviews"]),
+        "reviewCommentIds": event_ids(details["reviewComments"]),
+    }
+    return {
+        "item": item,
+        "details": details,
+        "pending": {
+            "body": False,
+            "head": True,
+            "manualRecheck": True,
+            "comments": [],
+            "reviews": [],
+            "reviewComments": [],
+        },
+        "snapshot": snapshot,
+        "currentState": current,
+        "updatedAt": item.get("updated_at") or "",
+    }
+
+
 def bootstrap_repo(
     github: GitHubAPI,
     repo: str,
@@ -712,6 +750,7 @@ def build_model_packet(
             "pendingChanges": {
                 "body": work["pending"]["body"],
                 "headSha": work["pending"]["head"],
+                "manualRecheck": work["pending"].get("manualRecheck", False),
                 "comments": len(work["pending"]["comments"]),
                 "reviews": len(work["pending"]["reviews"]),
                 "reviewComments": len(work["pending"]["reviewComments"]),
@@ -1376,6 +1415,31 @@ def run_monitor(
         raise RuntimeError(f"{len(errors)} item(s) failed: {' | '.join(errors)}")
 
 
+def run_recheck(
+    config: dict[str, Any],
+    state: dict[str, Any],
+    github: GitHubAPI,
+    central: GitHubAPI,
+    repo_config: dict[str, Any],
+    number: int,
+) -> None:
+    if not state.get("bootstrapAt"):
+        raise RuntimeError("state.json has no baseline; run --bootstrap first")
+    api_key = os.environ.get("DEEPSEEK_API_KEY", "")
+    if not api_key:
+        raise RuntimeError("DEEPSEEK_API_KEY is missing")
+    section = repo_state(state, repo_config["name"])
+    work = forced_work(github, repo_config["name"], number, section)
+    process_work(
+        github,
+        central,
+        api_key,
+        os.environ.get("DEEPSEEK_MODEL", "deepseek-chat"),
+        repo_config,
+        work,
+    )
+
+
 def smoke_deepseek(api_key: str, model: str) -> None:
     verdict = call_deepseek(
         api_key,
@@ -1404,6 +1468,8 @@ def main() -> int:
     parser.add_argument("--bootstrap", action="store_true")
     parser.add_argument("--list-events", action="store_true")
     parser.add_argument("--smoke-deepseek", action="store_true")
+    parser.add_argument("--recheck-repo")
+    parser.add_argument("--recheck-pr", type=int)
     args = parser.parse_args()
 
     if args.smoke_deepseek:
@@ -1428,7 +1494,25 @@ def main() -> int:
     before = copy.deepcopy(state)
 
     try:
-        if args.bootstrap:
+        if args.recheck_repo or args.recheck_pr:
+            if not args.recheck_repo or not args.recheck_pr:
+                raise RuntimeError(
+                    "--recheck-repo and --recheck-pr must be provided together"
+                )
+            selected = [
+                value for value in repos if value["name"] == args.recheck_repo
+            ]
+            if not selected:
+                raise RuntimeError("Recheck repository is not configured")
+            run_recheck(
+                config,
+                state,
+                github,
+                central,
+                selected[0],
+                args.recheck_pr,
+            )
+        elif args.bootstrap:
             bootstrap(config, state, github, central, repos)
         elif args.list_events:
             list_events(config, state, github, repos)
