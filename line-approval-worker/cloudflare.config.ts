@@ -7,7 +7,7 @@ export default defineConfig({
 		compatibilityDate: "2026-11-27",
 		entrypoint,
 		env: {
-			APPROVALS: bindings.kv(),
+			APPROVALS: bindings.kv({ id: "04b1bbe4e16e43a2aeb267db48794876" }),
 			GITHUB_DISPATCH_REPO: bindings.text("chronoschou/repo-watch-agent"),
 			GITHUB_DISPATCH_TOKEN: bindings.secret(),
 			LINE_CHANNEL_ACCESS_TOKEN: bindings.secret(),
