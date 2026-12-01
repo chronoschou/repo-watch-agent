@@ -22,6 +22,13 @@ ALLOWED_REPOS = {
 }
 
 
+def best_effort_line_result(*args: Any) -> None:
+    try:
+        monitor.notify_line_result(*args)
+    except Exception as exc:
+        print(f"line_result_failed: {exc}", flush=True)
+
+
 def parse_payload() -> dict[str, Any]:
     raw = os.environ.get("APPROVAL_PAYLOAD", "")
     try:
@@ -92,7 +99,7 @@ def main() -> int:
             "handledAt": monitor.iso_utc(),
         }
         monitor.save_state(STATE_PATH, state)
-        monitor.notify_line_result(approval_id, "blocked", "已取消，這次不會合併。")
+        best_effort_line_result(approval_id, "blocked", "已取消，這次不會合併。")
         return 0
 
     token = os.environ.get("CROSS_REPO_TOKEN", "")
@@ -114,13 +121,16 @@ def main() -> int:
         }
         monitor.save_state(STATE_PATH, state)
         if pull is not None:
-            monitor.post_issue_comment(
-                github,
-                repo,
-                number,
-                f"這次核准未執行合併：{blocked_reason}",
-            )
-        monitor.notify_line_result(
+            try:
+                monitor.post_issue_comment(
+                    github,
+                    repo,
+                    number,
+                    f"這次核准未執行合併：{blocked_reason}",
+                )
+            except Exception as exc:
+                print(f"github_comment_failed: {exc}", flush=True)
+        best_effort_line_result(
             approval_id,
             "blocked",
             f"{repo} PR #{number} 未合併：{blocked_reason}",
@@ -144,7 +154,7 @@ def main() -> int:
             "handledAt": monitor.iso_utc(),
         }
         monitor.save_state(STATE_PATH, state)
-        monitor.notify_line_result(
+        best_effort_line_result(
             approval_id,
             "error",
             f"{repo} PR #{number} 合併失敗：{message}",
@@ -158,7 +168,7 @@ def main() -> int:
         "handledAt": monitor.iso_utc(),
     }
     monitor.save_state(STATE_PATH, state)
-    monitor.notify_line_result(
+    best_effort_line_result(
         approval_id,
         "merged",
         f"已合併 {repo} PR #{number}，commit `{str(result.get('sha', ''))[:10]}`。",
