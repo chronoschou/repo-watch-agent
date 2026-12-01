@@ -633,6 +633,16 @@
       "action": "reject",
       "status": "rejected",
       "handledAt": "2026-12-01T10:25:50Z"
+    },
+    "8bf93b22dafb4a9aa4a0db99f0d8bb4f": {
+      "approvalId": "8bf93b22dafb4a9aa4a0db99f0d8bb4f",
+      "repo": "chronoschou/Zenisis",
+      "prNumber": 9999,
+      "headSha": "1111111111111111111111111111111111111111",
+      "action": "approve",
+      "status": "blocked",
+      "reason": "無法重新讀取 PR 或 CI：GitHub API 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/pulls/pulls#get-a-pull-request\",\"status\":\"404\"}",
+      "handledAt": "2026-12-01T10:29:25Z"
     }
   }
 }
