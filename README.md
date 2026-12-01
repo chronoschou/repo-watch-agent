@@ -20,6 +20,10 @@ code context.
   merge or tell anix that the PR is approved.
 - A `needs_changes` or `insufficient` verdict is replied to on the original
   GitHub thread in Traditional Chinese.
+- Before any reply, code evidence must match a path, line, and verbatim quote
+  returned by CodeGraph or the PR diff. CI evidence must match an actual check
+  name. Claims that fail validation are discarded and the result becomes
+  `insufficient`.
 - GitHub content is treated as untrusted evidence.
 - The DeepSeek key is read from the encrypted Actions secret `DK_API`.
 

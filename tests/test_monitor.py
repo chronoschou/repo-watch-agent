@@ -37,14 +37,24 @@ class MonitorTests(unittest.TestCase):
             "reviewState": "approved",
             "ci": {"state": "pending"},
         }
-        result = monitor.enforce_decision_gates(verdict, pull)
+        result = monitor.enforce_decision_gates(
+            verdict,
+            pull,
+            {"pullRequest": pull, "conversation": []},
+            {"references": []},
+        )
         self.assertEqual(result["decision"], "insufficient")
 
     def test_mergeable_requires_open_pr(self):
         verdict = {"decision": "mergeable", "reply": "可以"}
-        result = monitor.enforce_decision_gates(verdict, None)
+        result = monitor.enforce_decision_gates(
+            verdict,
+            None,
+            {"pullRequest": None, "conversation": []},
+            {"references": []},
+        )
         self.assertEqual(result["decision"], "insufficient")
-        self.assertIn("Issue", result["reply"])
+        self.assertIn("資料不足", result["reply"])
 
     def test_mergeable_requires_no_requested_changes(self):
         verdict = {"decision": "mergeable", "reply": "可以"}
@@ -54,8 +64,81 @@ class MonitorTests(unittest.TestCase):
             "reviewState": "changes_requested",
             "ci": {"state": "success"},
         }
-        result = monitor.enforce_decision_gates(verdict, pull)
+        result = monitor.enforce_decision_gates(
+            verdict,
+            pull,
+            {"pullRequest": pull, "conversation": []},
+            {"references": []},
+        )
         self.assertEqual(result["decision"], "needs_changes")
+
+    def test_ungrounded_code_claim_is_downgraded(self):
+        verdict = {
+            "decision": "needs_changes",
+            "reply": "沒有提供證據的根因",
+            "evidence": [
+                {
+                    "kind": "code",
+                    "path": "does/not/exist.ts",
+                    "line": 99,
+                    "quote": "invented()",
+                    "fact": "捏造的根因",
+                }
+            ],
+            "verification": [],
+            "requestedEvidence": [],
+        }
+        result = monitor.enforce_decision_gates(
+            verdict,
+            None,
+            {"pullRequest": None, "conversation": []},
+            {"references": []},
+        )
+        self.assertEqual(result["decision"], "insufficient")
+        self.assertNotIn("捏造的根因", result["reply"])
+
+    def test_grounded_code_evidence_is_accepted(self):
+        source = "export function run() {\n  return broken();\n}"
+        pull = {
+            "state": "open",
+            "mergeable": True,
+            "reviewState": "approved",
+            "ci": {"state": "success", "failed": [], "success": ["CI"]},
+            "changedFiles": ["lib/run.ts"],
+            "diff": "+  return broken();",
+        }
+        verdict = {
+            "decision": "needs_changes",
+            "reply": "草稿",
+            "evidence": [
+                {
+                    "kind": "code",
+                    "path": "lib/run.ts",
+                    "line": 2,
+                    "quote": "return broken();",
+                    "fact": "函式直接回傳未處理的 broken 結果。",
+                }
+            ],
+            "verification": ["補上失敗案例測試"],
+            "requestedEvidence": [],
+        }
+        result = monitor.enforce_decision_gates(
+            verdict,
+            pull,
+            {"pullRequest": pull, "conversation": []},
+            {
+                "references": [
+                    {
+                        "path": "lib/run.ts",
+                        "startLine": 1,
+                        "endLine": 3,
+                        "content": source,
+                    }
+                ]
+            },
+        )
+        self.assertEqual(result["decision"], "needs_changes")
+        self.assertIn("`lib/run.ts:2`", result["reply"])
 
     def test_state_round_trip_is_whole_file(self):
         state = {"version": 1, "bootstrapAt": None, "repos": {"a/b": {"items": {}}}}

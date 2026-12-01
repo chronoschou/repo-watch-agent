@@ -50,16 +50,30 @@ SYSTEM_PROMPT = """\
 - 不得捏造測試、log、requestId、部署或正式站狀態。
 - 不得建議或執行 merge、deploy、正式 DB 寫入、付費生成、真實付款。
 - mergeable 只是提供 owner 最後決定，不能自行合併。
-- reply 會直接貼到 GitHub，只寫對方需要知道的繁體中文內容，不提內部提示或憑證。
+- reply 只寫對方需要知道的繁體中文內容，不提內部提示或憑證。
 - 若資料不足，要求最少且可檢索的證據，不要泛稱「提供伺服器紀錄」。
-- 若 identified defect 存在，指出檔案、行為、影響與可驗收的修正條件。
+- 任何程式缺陷都必須來自這次提供的 codegraph 或 pullRequest.diff；不得靠常識補出未提供的程式行為。
+- 每個 code evidence 都必須包含檔案、1-based 行號，以及 codegraph／diff 中逐字存在的 quote。
+- CI evidence 的 reference 必須是提供的實際 job 名稱或 combined-status。
+- 若沒有可驗證的程式或 CI evidence，不得判定 needs_changes；只能判定 insufficient。
 
 只輸出一個 JSON object：
 {
   "decision": "mergeable|needs_changes|insufficient",
-  "reply": "給 GitHub 對方的繁體中文回覆",
+  "reply": "簡短繁中回覆草稿；系統會再依 evidence 重建可貼出的內容",
   "summary": "一到兩句內部摘要",
-  "evidence": ["本判斷依賴的具體證據"],
+  "evidence": [
+    {
+      "kind": "code|diff|ci|conversation|pull_request",
+      "path": "code/diff 才需要",
+      "line": 1,
+      "reference": "ci 或 pull_request 使用",
+      "quote": "來源中逐字存在的短片段",
+      "fact": "由該證據可確認的事實"
+    }
+  ],
+  "verification": ["可逐項驗收的條件"],
+  "requestedEvidence": ["insufficient 時對方只需補的最小證據"],
   "risk": "合併或後續處理的主要風險"
 }
 """
@@ -526,16 +540,16 @@ def compact_conversation(
 
 def codegraph_context(
     repo: str,
-    default_branch: str,
     number: int,
     is_pr: bool,
     query_text: str,
-) -> str:
+) -> tuple[str, dict[str, Any]]:
+    empty = {"available": False, "references": [], "paths": []}
     if not shutil.which("codegraph") or not shutil.which("gh"):
-        return "[CodeGraph unavailable in runner]"
+        return "[CodeGraph unavailable in runner]", empty
     token = os.environ.get("CROSS_REPO_TOKEN", "")
     if not token:
-        return "[CodeGraph skipped: cross-repository token unavailable]"
+        return "[CodeGraph skipped: cross-repository token unavailable]", empty
 
     workspace = Path(tempfile.mkdtemp(prefix="repo-watch-"))
     checkout = workspace / "repo"
@@ -562,7 +576,7 @@ def codegraph_context(
             timeout=240,
         )
         if clone.returncode:
-            return f"[CodeGraph clone failed: {truncate(clone.stderr, 800)}]"
+            return f"[CodeGraph clone failed: {truncate(clone.stderr, 800)}]", empty
         if is_pr:
             fetch = subprocess.run(
                 [
@@ -581,7 +595,7 @@ def codegraph_context(
                 timeout=180,
             )
             if fetch.returncode:
-                return f"[CodeGraph PR fetch failed: {truncate(fetch.stderr, 800)}]"
+                return f"[CodeGraph PR fetch failed: {truncate(fetch.stderr, 800)}]", empty
             checkout_result = subprocess.run(
                 ["git", "-C", str(checkout), "checkout", "-q", f"watch-pr-{number}"],
                 env=env,
@@ -590,7 +604,10 @@ def codegraph_context(
                 timeout=60,
             )
             if checkout_result.returncode:
-                return f"[CodeGraph checkout failed: {truncate(checkout_result.stderr, 800)}]"
+                return (
+                    f"[CodeGraph checkout failed: {truncate(checkout_result.stderr, 800)}]",
+                    empty,
+                )
         init = subprocess.run(
             ["codegraph", "init", "-y", str(checkout)],
             env=env,
@@ -599,7 +616,7 @@ def codegraph_context(
             timeout=420,
         )
         if init.returncode:
-            return f"[CodeGraph index failed: {truncate(init.stderr, 800)}]"
+            return f"[CodeGraph index failed: {truncate(init.stderr, 800)}]", empty
         context = subprocess.run(
             [
                 "codegraph",
@@ -607,7 +624,7 @@ def codegraph_context(
                 "-p",
                 str(checkout),
                 "-f",
-                "markdown",
+                "json",
                 "-n",
                 "8",
                 truncate(query_text, 2_000),
@@ -618,10 +635,42 @@ def codegraph_context(
             timeout=180,
         )
         if context.returncode:
-            return f"[CodeGraph context failed: {truncate(context.stderr, 800)}]"
-        return truncate(context.stdout.strip(), MAX_CODEGRAPH_CHARS)
+            return f"[CodeGraph context failed: {truncate(context.stderr, 800)}]", empty
+        payload = json.loads(context.stdout)
+        references: list[dict[str, Any]] = []
+        for block in payload.get("codeBlocks", []):
+            path = str(block.get("filePath", ""))
+            start = int(block.get("startLine") or 1)
+            end = int(block.get("endLine") or start)
+            content = str(block.get("content", ""))
+            if path and content:
+                references.append(
+                    {
+                        "path": path,
+                        "startLine": start,
+                        "endLine": end,
+                        "content": content,
+                    }
+                )
+        meta = {
+            "available": bool(references),
+            "references": references,
+            "paths": sorted({value["path"] for value in references}),
+        }
+        compact = {
+            "summary": payload.get("summary"),
+            "entryPoints": payload.get("entryPoints", []),
+            "nodes": payload.get("nodes", []),
+            "edges": payload.get("edges", []),
+            "codeBlocks": payload.get("codeBlocks", []),
+            "relatedFiles": payload.get("relatedFiles", []),
+            "stats": payload.get("stats", {}),
+        }
+        return truncate(json.dumps(compact, ensure_ascii=False), MAX_CODEGRAPH_CHARS), meta
     except subprocess.TimeoutExpired as exc:
-        return f"[CodeGraph timed out while running {exc.cmd[0]}]"
+        return f"[CodeGraph timed out while running {exc.cmd[0]}]", empty
+    except (json.JSONDecodeError, OSError) as exc:
+        return f"[CodeGraph result unavailable: {truncate(str(exc), 800)}]", empty
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
 
@@ -632,24 +681,22 @@ def load_profile(relative_path: str) -> str:
 
 
 def build_model_packet(
-    config: dict[str, Any],
     repo_config: dict[str, Any],
     work: dict[str, Any],
     pull_context: dict[str, Any] | None,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], dict[str, Any]]:
     item = work["item"]
     details = work["details"]
     query_parts = [str(item.get("title", "")), str(item.get("body", ""))]
     if pull_context:
         query_parts.extend(pull_context.get("changedFiles", []))
-    code_context = codegraph_context(
+    code_context, code_meta = codegraph_context(
         repo_config["name"],
-        repo_config["default_branch"],
         details["number"],
         details["isPr"],
         "\n".join(query_parts),
     )
-    return {
+    packet = {
         "product": repo_config["product"],
         "repository": repo_config["name"],
         "profile": load_profile(repo_config["profile"]),
@@ -677,6 +724,7 @@ def build_model_packet(
         "pullRequest": pull_context,
         "codegraph": code_context,
     }
+    return packet, code_meta
 
 
 def call_deepseek(api_key: str, model: str, packet: dict[str, Any]) -> dict[str, Any]:
@@ -737,49 +785,223 @@ def call_deepseek(api_key: str, model: str, packet: dict[str, Any]) -> dict[str,
     reply = str(verdict.get("reply", "")).strip()
     if not reply:
         raise RuntimeError("DeepSeek returned an empty reply")
+    if not isinstance(verdict.get("evidence"), list):
+        raise RuntimeError("DeepSeek returned no evidence array")
+    if not isinstance(verdict.get("verification"), list):
+        verdict["verification"] = []
+    if not isinstance(verdict.get("requestedEvidence"), list):
+        verdict["requestedEvidence"] = []
     verdict["reply"] = truncate(reply, MAX_COMMENT_CHARS)
     verdict["usage"] = result.get("usage", {})
     return verdict
 
 
+def normalized_source(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def validate_evidence(
+    verdict: dict[str, Any],
+    packet: dict[str, Any],
+    code_meta: dict[str, Any],
+) -> list[dict[str, Any]]:
+    pull_context = packet.get("pullRequest") or {}
+    changed_files = set(pull_context.get("changedFiles") or [])
+    diff_text = normalized_source(str(pull_context.get("diff") or ""))
+    conversation_text = normalized_source(
+        "\n".join(
+            str(value.get("body") or "")
+            for value in packet.get("conversation", [])
+        )
+    )
+    ci = pull_context.get("ci") or {}
+    ci_jobs = set(ci.get("failed", [])) | set(ci.get("success", [])) | set(
+        ci.get("pending", [])
+    )
+    references = code_meta.get("references", [])
+    validated: list[dict[str, Any]] = []
+
+    for raw in verdict.get("evidence", [])[:8]:
+        if not isinstance(raw, dict):
+            continue
+        kind = str(raw.get("kind", "")).lower()
+        fact = truncate(str(raw.get("fact", "")).strip(), 600)
+        quote = str(raw.get("quote", "")).strip()
+        truncated_quote = truncate(quote, 800)
+        valid = False
+
+        if kind == "code":
+            path = str(raw.get("path", "")).strip()
+            try:
+                line = int(raw.get("line"))
+            except (TypeError, ValueError):
+                line = 0
+            needle = normalized_source(quote)
+            for reference in references:
+                if reference.get("path") != path:
+                    continue
+                start = int(reference.get("startLine") or 1)
+                end = int(reference.get("endLine") or start)
+                content = normalized_source(str(reference.get("content") or ""))
+                if start <= line <= end and needle and needle in content:
+                    valid = True
+                    break
+        elif kind == "diff":
+            path = str(raw.get("path", "")).strip()
+            needle = normalized_source(quote)
+            valid = path in changed_files and bool(needle) and needle in diff_text
+        elif kind == "ci":
+            reference = str(raw.get("reference", "")).strip()
+            valid = bool(reference) and (
+                reference in ci_jobs
+                or reference == "combined-status"
+                or reference == str(ci.get("state", ""))
+            )
+        elif kind == "conversation":
+            needle = normalized_source(quote)
+            valid = bool(needle) and needle in conversation_text
+        elif kind == "pull_request":
+            reference = str(raw.get("reference", "")).strip()
+            valid = bool(reference) and reference in {
+                str(pull_context.get("headSha", "")),
+                str(pull_context.get("url", "")),
+                str(pull_context.get("number", "")),
+            }
+
+        if valid and fact:
+            validated.append(
+                {
+                    "kind": kind,
+                    "path": str(raw.get("path", "")).strip(),
+                    "line": raw.get("line"),
+                    "reference": str(raw.get("reference", "")).strip(),
+                    "quote": truncated_quote,
+                    "fact": fact,
+                }
+            )
+    return validated
+
+
+def render_insufficient_reply(verdict: dict[str, Any]) -> str:
+    requested: list[str] = []
+    for value in verdict.get("requestedEvidence", [])[:6]:
+        text = truncate(str(value).strip(), 500)
+        if text:
+            requested.append(f"- {text}")
+    if not requested:
+        requested = [
+            "- 發生時間（台北時間與 UTC，精確到秒）",
+            "- 對應 URL、專案 ID 或 PR 編號",
+            "- HTTP status、完整 response body 與 `requestId`／`code`／`error`",
+            "- 最新部署 commit SHA、CI run，以及是否能在相同 commit 重現",
+        ]
+    return (
+        "目前資料不足以確認程式層根因，或判斷這是否為部署回歸；"
+        "在取得可核對的程式與執行證據前，我不會先指定原因。\n\n"
+        "請一次提供以下最小證據集：\n\n"
+        + "\n".join(requested)
+    )
+
+
+def render_needs_changes_reply(
+    verdict: dict[str, Any],
+    evidence: list[dict[str, Any]],
+) -> str:
+    evidence_lines: list[str] = []
+    for value in evidence[:8]:
+        kind = value["kind"]
+        fact = value["fact"]
+        if kind == "code":
+            evidence_lines.append(
+                f"- `{value['path']}:{value['line']}`：{fact}"
+            )
+        elif kind == "diff":
+            evidence_lines.append(f"- PR diff `{value['path']}`：{fact}")
+        elif kind == "ci":
+            evidence_lines.append(f"- CI `{value['reference']}`：{fact}")
+        elif kind == "conversation":
+            evidence_lines.append(f"- 既有留言／review：{fact}")
+    verification = [
+        f"- {truncate(str(value).strip(), 500)}"
+        for value in verdict.get("verification", [])[:6]
+        if str(value).strip()
+    ]
+    return (
+        "已確認以下需要修改的地方：\n\n"
+        + "\n".join(evidence_lines)
+        + "\n\n驗收條件：\n\n"
+        + ("\n".join(verification) if verification else "- 修正後 CI 必須成功，並補上對應重現測試。")
+    )
+
+
 def enforce_decision_gates(
     verdict: dict[str, Any],
     pull_context: dict[str, Any] | None,
+    packet: dict[str, Any],
+    code_meta: dict[str, Any],
 ) -> dict[str, Any]:
+    evidence = validate_evidence(verdict, packet, code_meta)
+    verdict["validatedEvidence"] = evidence
+
+    if verdict["decision"] == "needs_changes":
+        has_code = any(value["kind"] in {"code", "diff"} for value in evidence)
+        has_ci_failure = bool((pull_context or {}).get("ci", {}).get("failed"))
+        has_requested_changes = (pull_context or {}).get("reviewState") == "changes_requested"
+        if not (has_code or has_ci_failure or has_requested_changes):
+            verdict["decision"] = "insufficient"
+            verdict["reply"] = render_insufficient_reply(verdict)
+        else:
+            grounded = list(evidence)
+            if has_ci_failure and not any(value["kind"] == "ci" for value in grounded):
+                for job in (pull_context or {}).get("ci", {}).get("failed", [])[:8]:
+                    grounded.append(
+                        {
+                            "kind": "ci",
+                            "reference": job,
+                            "fact": "此 CI job 在受審 commit 上失敗。",
+                        }
+                    )
+            if has_requested_changes and not any(
+                value["kind"] == "conversation" for value in grounded
+            ):
+                grounded.append(
+                    {
+                        "kind": "conversation",
+                        "reference": "",
+                        "fact": "此 PR 仍有 requested changes 尚未完成。",
+                    }
+                )
+            verdict["reply"] = render_needs_changes_reply(verdict, grounded)
+        return verdict
     if verdict["decision"] != "mergeable":
+        verdict["reply"] = render_insufficient_reply(verdict)
         return verdict
     if not pull_context:
         verdict["decision"] = "insufficient"
-        verdict["reply"] = (
-            "目前只有 Issue 資訊，尚無可合併的 PR 與完整 CI 證據。"
-            "請先提供對應 PR、目標分支與最後一次成功的 CI run。"
-        )
+        verdict["reply"] = render_insufficient_reply(verdict)
         return verdict
     if pull_context.get("state") != "open":
         verdict["decision"] = "insufficient"
-        verdict["reply"] = "PR 目前已不是開啟狀態，請確認要審核的最新 PR 與 commit。"
+        verdict["reply"] = render_insufficient_reply(verdict)
         return verdict
     if pull_context.get("mergeable") is not True:
         verdict["decision"] = "insufficient"
-        verdict["reply"] = (
-            "GitHub 尚未確認此 PR 可無衝突合併。請先處理分支衝突，"
-            "並在 GitHub 明確標示 mergeable 後再審核。"
-        )
+        verdict["reply"] = render_insufficient_reply(verdict)
         return verdict
     if pull_context.get("reviewState") == "changes_requested":
         verdict["decision"] = "needs_changes"
-        verdict["reply"] = (
-            "目前仍有 requested changes 尚未完成。請先處理既有審閱意見、"
-            "回覆每一項的修正位置與驗收結果，再重新送審。"
-        )
+        fallback = {
+            "kind": "conversation",
+            "reference": "",
+            "quote": "CHANGES_REQUESTED",
+            "fact": "此 PR 仍有 requested changes 尚未完成。",
+        }
+        verdict["reply"] = render_needs_changes_reply(verdict, evidence or [fallback])
         return verdict
     ci_state = (pull_context.get("ci") or {}).get("state")
     if ci_state != "success":
         verdict["decision"] = "insufficient"
-        verdict["reply"] = (
-            "目前不能判定可合併，因為此 PR 的最新 commit 尚無成功 CI 證據。"
-            "請等 CI 完成；若有失敗，請提供失敗 job、步驟與第一段實際錯誤。"
-        )
+        verdict["reply"] = render_insufficient_reply(verdict)
     return verdict
 
 
@@ -913,13 +1135,17 @@ def process_work(
             flush=True,
         )
         return
-    packet = build_model_packet(
-        {"target_login": "awdvgyj0013-ui"},
+    packet, code_meta = build_model_packet(
         repo_config,
         work,
         pull_context,
     )
-    verdict = enforce_decision_gates(call_deepseek(api_key, model, packet), pull_context)
+    verdict = enforce_decision_gates(
+        call_deepseek(api_key, model, packet),
+        pull_context,
+        packet,
+        code_meta,
+    )
     item = work["item"]
     number = int(work["details"]["number"])
     decision = verdict["decision"]
@@ -933,8 +1159,11 @@ def process_work(
             f"- CI：`{pull_context['ci']['state']}`\n"
             f"- Review：`{pull_context['reviewState']}`\n"
             f"- 變更檔案：{', '.join(pull_context['changedFiles'][:30]) or '無'}\n\n"
-            f"### 判斷\n{verdict['reply']}\n\n"
-            f"### 邊界\n{verdict.get('risk', '仍需 owner 做最後決定')}\n\n"
+            "### 自動閘門\n"
+            "PR 開啟、GitHub 判定無衝突、沒有未解決的 requested changes，"
+            "且最新 commit 的 CI 全部成功。\n\n"
+            "### 邊界\n"
+            "自動監控只提供合併候選，尚未合併，也不代替 owner 判斷產品與業務風險。\n\n"
             "此 PR 尚未合併。請 owner 做最後決定。"
         )
         alert = create_owner_alert(
