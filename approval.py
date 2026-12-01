@@ -58,21 +58,21 @@ def merge_guard(
 ) -> tuple[dict[str, Any] | None, str | None]:
     pull = github.get(f"/repos/{repo}/pulls/{number}")
     if pull.get("state") != "open":
-        return None, "PR 已不是開啟狀態。"
+        return pull, "PR 已不是開啟狀態。"
     actual_sha = str((pull.get("head") or {}).get("sha", ""))
     if actual_sha != expected_sha:
-        return None, (
+        return pull, (
             "PR head 已變更，不能沿用先前的核准。"
             f"已核准 `{expected_sha[:10]}`，目前為 `{actual_sha[:10]}`。"
         )
     if pull.get("mergeable") is not True:
-        return None, "GitHub 目前未確認此 PR 可無衝突合併。"
+        return pull, "GitHub 目前未確認此 PR 可無衝突合併。"
     reviews = github.get_all(f"/repos/{repo}/pulls/{number}/reviews")
     if monitor.latest_review_state(reviews) == "changes_requested":
-        return None, "PR 仍有 requested changes 尚未完成。"
+        return pull, "PR 仍有 requested changes 尚未完成。"
     ci = monitor.check_run_summary(github, repo, expected_sha)
     if ci["state"] != "success":
-        return None, f"受審 commit 的 CI 狀態為 `{ci['state']}`，不能合併。"
+        return pull, f"受審 commit 的 CI 狀態為 `{ci['state']}`，不能合併。"
     return pull, None
 
 
@@ -100,7 +100,11 @@ def main() -> int:
     repo = payload["repo"]
     number = payload["prNumber"]
     expected_sha = payload["headSha"]
-    pull, blocked_reason = merge_guard(github, repo, number, expected_sha)
+    try:
+        pull, blocked_reason = merge_guard(github, repo, number, expected_sha)
+    except Exception as exc:
+        pull = None
+        blocked_reason = f"無法重新讀取 PR 或 CI：{monitor.truncate(str(exc), 500)}"
     if blocked_reason:
         approvals[approval_id] = {
             **payload,
@@ -109,12 +113,13 @@ def main() -> int:
             "handledAt": monitor.iso_utc(),
         }
         monitor.save_state(STATE_PATH, state)
-        monitor.post_issue_comment(
-            github,
-            repo,
-            number,
-            f"這次核准未執行合併：{blocked_reason}",
-        )
+        if pull is not None:
+            monitor.post_issue_comment(
+                github,
+                repo,
+                number,
+                f"這次核准未執行合併：{blocked_reason}",
+            )
         monitor.notify_line_result(
             approval_id,
             "blocked",

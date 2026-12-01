@@ -46,7 +46,7 @@ class ApprovalTests(unittest.TestCase):
             1,
             "b" * 40,
         )
-        self.assertIsNone(pull)
+        self.assertIs(pull, github.pull)
         self.assertIn("head 已變更", reason)
 
     def test_merge_guard_requires_successful_ci(self):
@@ -68,7 +68,7 @@ class ApprovalTests(unittest.TestCase):
                 1,
                 "b" * 40,
             )
-        self.assertIsNone(pull)
+        self.assertIs(pull, github.pull)
         self.assertIn("CI", reason)
 
 
