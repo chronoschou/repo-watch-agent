@@ -623,5 +623,16 @@
         46245986677
       ]
     }
+  },
+  "approvals": {
+    "b044beaa9b71ad6ae1e0fef620764891": {
+      "approvalId": "b044beaa9b71ad6ae1e0fef620764891",
+      "repo": "chronoschou/Zenisis",
+      "prNumber": 9999,
+      "headSha": "0000000000000000000000000000000000000000",
+      "action": "reject",
+      "status": "rejected",
+      "handledAt": "2026-12-01T10:25:50Z"
+    }
   }
 }
