@@ -31,3 +31,6 @@ code context.
 4. Set repository variable `WATCH_ENABLED=true`.
 
 Manual `dry-run` performs no LLM call and no GitHub write.
+
+Manual `smoke-deepseek` performs one minimal model call with no repository
+content so the owner can verify the API key before enabling the schedule.

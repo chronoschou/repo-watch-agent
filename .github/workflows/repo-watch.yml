@@ -17,6 +17,7 @@ on:
         options:
           - dry-run
           - bootstrap
+          - smoke-deepseek
           - run
 
 permissions:
@@ -72,13 +73,17 @@ jobs:
           MODE="${{ github.event.inputs.action || 'run' }}"
           if [[ "$MODE" == "dry-run" ]]; then
             python monitor.py --list-events
+          elif [[ "$MODE" == "smoke-deepseek" ]]; then
+            python monitor.py --smoke-deepseek
           elif [[ "$MODE" == "bootstrap" ]]; then
             python monitor.py --bootstrap
           else
             python monitor.py
           fi
       - name: Persist monitor state
-        if: github.event.inputs.action != 'dry-run'
+        if: >
+          github.event.inputs.action != 'dry-run' &&
+          github.event.inputs.action != 'smoke-deepseek'
         shell: bash
         run: |
           set -euo pipefail

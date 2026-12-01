@@ -1077,13 +1077,42 @@ def run_monitor(
         raise RuntimeError(f"{len(errors)} item(s) failed: {' | '.join(errors)}")
 
 
+def smoke_deepseek(api_key: str, model: str) -> None:
+    verdict = call_deepseek(
+        api_key,
+        model,
+        {
+            "smokeTest": True,
+            "instruction": (
+                "This is a connectivity test. Return one of the allowed decisions "
+                "with a short reply. Do not infer or invent repository facts."
+            ),
+        },
+    )
+    usage = verdict.get("usage", {})
+    print(
+        f"deepseek_smoke=ok decision={verdict['decision']} "
+        f"prompt_tokens={usage.get('prompt_tokens')} "
+        f"completion_tokens={usage.get('completion_tokens')}",
+        flush=True,
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--state", type=Path, default=STATE_PATH)
     parser.add_argument("--repo", action="append", dest="repos")
     parser.add_argument("--bootstrap", action="store_true")
     parser.add_argument("--list-events", action="store_true")
+    parser.add_argument("--smoke-deepseek", action="store_true")
     args = parser.parse_args()
+
+    if args.smoke_deepseek:
+        api_key = os.environ.get("DEEPSEEK_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("DEEPSEEK_API_KEY is missing")
+        smoke_deepseek(api_key, os.environ.get("DEEPSEEK_MODEL", "deepseek-chat"))
+        return 0
 
     config, repos = load_config()
     if args.repos:
