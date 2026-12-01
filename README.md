@@ -12,6 +12,10 @@ only invokes DeepSeek when anix has a new comment, review, issue body change, or
 PR head change. CodeGraph builds a temporary index only for an event that needs
 code context.
 
+Mergeable PRs are sent to the owner's LINE account through
+`line-approval-worker`. The LINE action is a one-time approval bound to the
+reviewed commit SHA. GitHub Actions rechecks the PR before merging.
+
 ## Safety boundaries
 
 - It never merges, deploys, writes production databases, or triggers paid
@@ -33,6 +37,10 @@ code context.
 2. Store the DeepSeek key as `DK_API`.
 3. Run the `Repository watch` workflow with `bootstrap`.
 4. Set repository variable `WATCH_ENABLED=true`.
+5. Set repository variable `LINE_APPROVAL_URL` to the deployed Worker's
+   `/github/notify` endpoint.
+6. Store the same HMAC value as Cloudflare's `MONITOR_SHARED_SECRET` and the
+   GitHub Actions secret `MONITOR_SHARED_SECRET`.
 
 Manual `dry-run` performs no LLM call and no GitHub write.
 

@@ -7,6 +7,8 @@ on:
       - state.json
   schedule:
     - cron: "*/30 * * * *"
+  repository_dispatch:
+    types: [line_approval]
   workflow_dispatch:
     inputs:
       action:
@@ -45,8 +47,9 @@ jobs:
   monitor:
     needs: verify
     if: >
-      github.event_name == 'workflow_dispatch' ||
-      vars.WATCH_ENABLED == 'true'
+      github.event_name != 'repository_dispatch' &&
+      (github.event_name == 'workflow_dispatch' ||
+      vars.WATCH_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -54,6 +57,8 @@ jobs:
       CENTRAL_GITHUB_TOKEN: ${{ github.token }}
       DEEPSEEK_API_KEY: ${{ secrets.DK_API }}
       DEEPSEEK_MODEL: deepseek-chat
+      LINE_APPROVAL_URL: ${{ vars.LINE_APPROVAL_URL }}
+      MONITOR_SHARED_SECRET: ${{ secrets.MONITOR_SHARED_SECRET }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,4 +99,37 @@ jobs:
           git config user.email "repo-watch-agent@users.noreply.github.com"
           git add state.json
           git commit -m "chore(state): update repository watch baseline [skip ci]"
+          git push
+
+  approval:
+    needs: verify
+    if: github.event_name == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CROSS_REPO_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+      LINE_APPROVAL_URL: ${{ vars.LINE_APPROVAL_URL }}
+      MONITOR_SHARED_SECRET: ${{ secrets.MONITOR_SHARED_SECRET }}
+      APPROVAL_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Handle LINE approval
+        run: python approval.py
+      - name: Persist approval state
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- state.json; then
+            exit 0
+          fi
+          git config user.name "repo-watch-agent"
+          git config user.email "repo-watch-agent@users.noreply.github.com"
+          git add state.json
+          git commit -m "chore(state): record LINE approval [skip ci]"
           git push

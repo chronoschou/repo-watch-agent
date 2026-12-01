@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 import copy
+import hmac
 import hashlib
 import json
 import os
@@ -1025,6 +1026,68 @@ def create_owner_alert(central: GitHubAPI, title: str, body: str) -> dict[str, A
     )
 
 
+def post_signed_json(url: str, secret: str, payload: dict[str, Any]) -> dict[str, Any]:
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    signature = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    request = Request(
+        url,
+        data=body,
+        headers={
+            "content-type": "application/json",
+            "x-monitor-signature": f"sha256={signature}",
+            "user-agent": "repo-watch-agent",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=30) as response:
+            raw = response.read()
+            return json.loads(raw) if raw else {}
+    except HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"approval worker {exc.code}: {truncate(body, 500)}") from exc
+
+
+def notify_line_approval(
+    repo_config: dict[str, Any],
+    pull_context: dict[str, Any],
+) -> dict[str, Any]:
+    url = os.environ.get("LINE_APPROVAL_URL", "").strip()
+    secret = os.environ.get("MONITOR_SHARED_SECRET", "")
+    if not url or not secret:
+        raise RuntimeError("LINE approval endpoint is not configured")
+    payload = {
+        "repo": repo_config["name"],
+        "prNumber": pull_context["number"],
+        "headSha": pull_context["headSha"],
+        "title": str(pull_context.get("title") or f"PR #{pull_context['number']}"),
+        "url": pull_context["url"],
+        "summary": (
+            f"CI={pull_context['ci']['state']}; "
+            f"review={pull_context['reviewState']}; "
+            f"files={len(pull_context.get('changedFiles', []))}"
+        ),
+    }
+    return post_signed_json(url, secret, payload)
+
+
+def notify_line_result(
+    approval_id: str,
+    status: str,
+    message: str,
+) -> None:
+    url = os.environ.get("LINE_APPROVAL_URL", "").strip()
+    secret = os.environ.get("MONITOR_SHARED_SECRET", "")
+    if not url or not secret:
+        return
+    result_url = url.rsplit("/", 1)[0] + "/result"
+    post_signed_json(
+        result_url,
+        secret,
+        {"approvalId": approval_id, "status": status, "message": message},
+    )
+
+
 def probe_health(url: str) -> dict[str, Any]:
     request = Request(url, headers={"User-Agent": "repo-watch-agent"})
     try:
@@ -1166,12 +1229,19 @@ def process_work(
             "自動監控只提供合併候選，尚未合併，也不代替 owner 判斷產品與業務風險。\n\n"
             "此 PR 尚未合併。請 owner 做最後決定。"
         )
-        alert = create_owner_alert(
-            central,
-            f"[需要決定] {repo_config['product']} PR #{number} 可合併",
-            body,
-        )
-        current["lastAlertUrl"] = alert.get("html_url")
+        try:
+            line_result = notify_line_approval(repo_config, pull_context)
+            current["lastLineApprovalId"] = line_result.get("approvalId")
+            current["lastAlertChannel"] = "line"
+        except Exception as exc:
+            print(f"line notification failed: {exc}", flush=True)
+            alert = create_owner_alert(
+                central,
+                f"[需要決定] {repo_config['product']} PR #{number} 可合併",
+                body,
+            )
+            current["lastAlertUrl"] = alert.get("html_url")
+            current["lastAlertChannel"] = "github-issue"
     else:
         comment = post_issue_comment(
             github,
