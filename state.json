@@ -73,7 +73,10 @@
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/4#issuecomment-7308655790",
+          "lastProcessedAt": "2026-12-01T10:44:55Z",
+          "lastDecision": "insufficient"
         },
         "issue:20": {
           "bodyHash": "e7d697db101cc100816d01a1545581e5690c0509411822effd1fb778308fc0db",
