@@ -1,0 +1,36 @@
+{
+  "target_login": "awdvgyj0013-ui",
+  "repositories": [
+    {
+      "name": "chronoschou/fymb",
+      "product": "FYM",
+      "default_branch": "main",
+      "profile": "profiles/fymb.md",
+      "health_url": "https://zenisis.ai/fymb/api/health",
+      "health_mode": "http"
+    },
+    {
+      "name": "chronoschou/margod",
+      "product": "MarGod",
+      "default_branch": "main",
+      "profile": "profiles/margod.md",
+      "health_url": "https://margod.win/api/config",
+      "health_mode": "http"
+    },
+    {
+      "name": "chronoschou/agent-z",
+      "product": "Agent-Z",
+      "default_branch": "main",
+      "profile": "profiles/agent-z.md",
+      "health_mode": "offline_expected"
+    },
+    {
+      "name": "chronoschou/Zenisis",
+      "product": "Zenisis",
+      "default_branch": "main",
+      "profile": "profiles/zenisis.md",
+      "health_url": "https://zenisis.ai/api/health",
+      "health_mode": "http"
+    }
+  ]
+}

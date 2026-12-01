@@ -1,0 +1,92 @@
+name: Repository watch
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - state.json
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Safe operation to run
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - bootstrap
+          - run
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: repo-watch-agent
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile and test
+        run: |
+          python -m py_compile monitor.py
+          python -m unittest discover -s tests -v
+
+  monitor:
+    needs: verify
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      vars.WATCH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CROSS_REPO_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+      CENTRAL_GITHUB_TOKEN: ${{ github.token }}
+      DEEPSEEK_API_KEY: ${{ secrets.DK_API }}
+      DEEPSEEK_MODEL: deepseek-chat
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install CodeGraph
+        run: npm install --global @colbymchenry/codegraph@1.6.2
+      - name: Run monitor
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODE="${{ github.event.inputs.action || 'run' }}"
+          if [[ "$MODE" == "dry-run" ]]; then
+            python monitor.py --list-events
+          elif [[ "$MODE" == "bootstrap" ]]; then
+            python monitor.py --bootstrap
+          else
+            python monitor.py
+          fi
+      - name: Persist monitor state
+        if: github.event.inputs.action != 'dry-run'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- state.json; then
+            exit 0
+          fi
+          git config user.name "repo-watch-agent"
+          git config user.email "repo-watch-agent@users.noreply.github.com"
+          git add state.json
+          git commit -m "chore(state): update repository watch baseline [skip ci]"
+          git push
