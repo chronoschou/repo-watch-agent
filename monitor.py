@@ -112,6 +112,57 @@ def truncate(value: str, limit: int) -> str:
     return value[:limit] + f"\n\n[已截斷，共 {len(value)} 字元]"
 
 
+def extract_json_object_text(value: str) -> str | None:
+    """Return the first complete JSON object while ignoring surrounding prose."""
+    start = value.find("{")
+    while start >= 0:
+        depth = 0
+        in_string = False
+        escaped = False
+        for index in range(start, len(value)):
+            char = value[index]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+                continue
+            if char == '"':
+                in_string = True
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    return value[start : index + 1]
+        start = value.find("{", start + 1)
+    return None
+
+
+def parse_json_object(value: str) -> dict[str, Any]:
+    """Parse JSON despite optional Markdown fences or a short model preamble."""
+    cleaned = value.lstrip("\ufeff").strip()
+    candidates = [match.group(1).strip() for match in re.finditer(
+        r"```(?:json)?\s*(.*?)\s*```",
+        cleaned,
+        flags=re.IGNORECASE | re.DOTALL,
+    )]
+    candidates.append(cleaned)
+    extracted = extract_json_object_text(cleaned)
+    if extracted:
+        candidates.append(extracted)
+    for candidate in candidates:
+        try:
+            parsed = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+    raise ValueError("invalid JSON object")
+
+
 def cap_list(values: list[Any], limit: int = 200) -> list[Any]:
     return values[-limit:]
 
@@ -804,6 +855,63 @@ def build_model_packet(
     return packet, code_meta
 
 
+def request_deepseek(
+    api_key: str,
+    model: str,
+    messages: list[dict[str, str]],
+) -> tuple[dict[str, Any], str]:
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.1,
+        "max_tokens": 1_600,
+        "response_format": {"type": "json_object"},
+    }
+    request = Request(
+        DEEPSEEK_URL,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "repo-watch-agent",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=180) as response:
+            result = json.loads(response.read())
+    except HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"DeepSeek API {exc.code}: {truncate(body, 1_000)}") from exc
+    content = ((result.get("choices") or [{}])[0].get("message") or {}).get(
+        "content", ""
+    )
+    return result, str(content).strip()
+
+
+def repair_deepseek_json(
+    api_key: str,
+    model: str,
+    invalid_content: str,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    result, content = request_deepseek(
+        api_key,
+        model,
+        [
+            {
+                "role": "system",
+                "content": (
+                    "你是 JSON 語法修復器。只修正輸入內容的 JSON 語法，"
+                    "保留原有決策、文字與證據，不得新增或推測任何事實。"
+                    "只輸出一個合法 JSON object。"
+                ),
+            },
+            {"role": "user", "content": truncate(invalid_content, 12_000)},
+        ],
+    )
+    return result, parse_json_object(content)
+
+
 def call_deepseek(api_key: str, model: str, packet: dict[str, Any]) -> dict[str, Any]:
     serialized = json.dumps(packet, ensure_ascii=False)
     if len(serialized) > MAX_CONTEXT_CHARS:
@@ -834,42 +942,28 @@ def call_deepseek(api_key: str, model: str, packet: dict[str, Any]) -> dict[str,
             f"Context remains too large after trimming: {len(serialized)} chars"
         )
 
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": serialized},
-        ],
-        "temperature": 0.1,
-        "max_tokens": 1_600,
-        "response_format": {"type": "json_object"},
-    }
-    request = Request(
-        DEEPSEEK_URL,
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-            "User-Agent": "repo-watch-agent",
-        },
-        method="POST",
-    )
     try:
-        with urlopen(request, timeout=180) as response:
-            result = json.loads(response.read())
-    except HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"DeepSeek API {exc.code}: {truncate(body, 1_000)}") from exc
-
-    content = ((result.get("choices") or [{}])[0].get("message") or {}).get("content", "")
-    content = content.strip()
-    if content.startswith("```"):
-        content = re.sub(r"^```(?:json)?\s*", "", content)
-        content = re.sub(r"\s*```$", "", content)
-    try:
-        verdict = json.loads(content)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError("DeepSeek returned invalid JSON") from exc
+        result, content = request_deepseek(
+            api_key,
+            model,
+            [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": serialized},
+            ],
+        )
+        verdict = parse_json_object(content)
+    except ValueError:
+        print("DeepSeek returned invalid JSON; attempting syntax repair", flush=True)
+        repair_result, verdict = repair_deepseek_json(api_key, model, content)
+        initial_usage = result.get("usage", {})
+        repair_usage = repair_result.get("usage", {})
+        combined_usage = dict(initial_usage)
+        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+            combined_usage[key] = int(initial_usage.get(key) or 0) + int(
+                repair_usage.get(key) or 0
+            )
+        combined_usage["repairAttempts"] = 1
+        result["usage"] = combined_usage
     decision = str(verdict.get("decision", "")).lower()
     if decision not in {"mergeable", "needs_changes", "insufficient"}:
         raise RuntimeError(f"DeepSeek returned unsupported decision: {decision}")

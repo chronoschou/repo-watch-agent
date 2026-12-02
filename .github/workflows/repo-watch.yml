@@ -104,6 +104,7 @@ jobs:
           fi
       - name: Persist monitor state
         if: >
+          always() &&
           github.event.inputs.action != 'dry-run' &&
           github.event.inputs.action != 'smoke-deepseek'
         shell: bash

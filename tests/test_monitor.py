@@ -3,6 +3,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "monitor.py"
@@ -200,6 +201,51 @@ class MonitorTests(unittest.TestCase):
             path = Path(directory) / "state.json"
             monitor.save_state(path, state)
             self.assertEqual(monitor.load_state(path), state)
+
+    def test_parse_json_object_accepts_fenced_json_with_preamble(self):
+        content = (
+            "以下是審查結果：\n"
+            "```json\n"
+            '{"decision":"insufficient","reply":"需要證據","evidence":[]}\n'
+            "```\n"
+            "以上。"
+        )
+        parsed = monitor.parse_json_object(content)
+        self.assertEqual(parsed["decision"], "insufficient")
+
+    def test_parse_json_object_extracts_balanced_json_from_prose(self):
+        content = (
+            '結果為 {"decision":"needs_changes","reply":"修正 {parser}",'
+            '"evidence":[{"quote":"a \\"quoted\\" value"}]} 請參考。'
+        )
+        parsed = monitor.parse_json_object(content)
+        self.assertEqual(parsed["decision"], "needs_changes")
+        self.assertEqual(parsed["evidence"][0]["quote"], 'a "quoted" value')
+
+    def test_parse_json_object_rejects_truncated_json(self):
+        with self.assertRaises(ValueError):
+            monitor.parse_json_object('{"decision":"insufficient","reply":"未完')
+
+    def test_call_deepseek_repairs_invalid_json_without_resending_repo(self):
+        initial = (
+            {"usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}},
+            '{"decision":"insufficient","reply":"需要證據","evidence":[',
+        )
+        repaired = (
+            {"usage": {"prompt_tokens": 30, "completion_tokens": 10, "total_tokens": 40}},
+            '{"decision":"insufficient","reply":"需要證據","evidence":[]}',
+        )
+        with patch.object(
+            monitor,
+            "request_deepseek",
+            side_effect=[initial, repaired],
+        ) as request:
+            verdict = monitor.call_deepseek("key", "deepseek-chat", {"smokeTest": True})
+        self.assertEqual(verdict["decision"], "insufficient")
+        self.assertEqual(verdict["usage"]["total_tokens"], 160)
+        self.assertEqual(request.call_count, 2)
+        repair_messages = request.call_args_list[1].args[2]
+        self.assertNotIn("smokeTest", repair_messages[1]["content"])
 
     def test_mark_item_seen_updates_all_snapshot_ids(self):
         current = {}
