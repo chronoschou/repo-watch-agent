@@ -929,6 +929,32 @@ def repair_deepseek_json(
     return result, parse_json_object(content)
 
 
+def normalize_model_verdict(verdict: dict[str, Any]) -> dict[str, Any]:
+    decision = str(verdict.get("decision", "")).lower()
+    if decision not in {"mergeable", "needs_changes", "insufficient"}:
+        raise ValueError(f"unsupported decision: {decision}")
+    reply = str(verdict.get("reply", "")).strip()
+    if not reply:
+        raise ValueError("empty reply")
+    if not isinstance(verdict.get("evidence"), list):
+        raise ValueError("missing evidence array")
+    if not isinstance(verdict.get("verification"), list):
+        verdict["verification"] = []
+    if not isinstance(verdict.get("requestedEvidence"), list):
+        verdict["requestedEvidence"] = []
+    verdict["reply"] = truncate(reply, MAX_COMMENT_CHARS)
+    return verdict
+
+
+def sum_usage(usages: list[dict[str, Any]]) -> dict[str, Any]:
+    combined = dict(usages[0] or {})
+    for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        combined[key] = sum(int(usage.get(key) or 0) for usage in usages)
+    if len(usages) > 1:
+        combined["repairAttempts"] = len(usages) - 1
+    return combined
+
+
 def call_deepseek(api_key: str, model: str, packet: dict[str, Any]) -> dict[str, Any]:
     serialized = json.dumps(packet, ensure_ascii=False)
     if len(serialized) > MAX_CONTEXT_CHARS:
@@ -959,42 +985,54 @@ def call_deepseek(api_key: str, model: str, packet: dict[str, Any]) -> dict[str,
             f"Context remains too large after trimming: {len(serialized)} chars"
         )
 
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": serialized},
+    ]
+    result, content = request_deepseek(api_key, model, messages)
+    usages = [result.get("usage", {})]
+    verdict: dict[str, Any] | None = None
+    validation_error = ""
     try:
-        result, content = request_deepseek(
+        verdict = normalize_model_verdict(parse_json_object(content))
+    except ValueError as exc:
+        validation_error = str(exc)
+    if verdict is None and validation_error == "invalid JSON object":
+        print("DeepSeek returned invalid JSON; attempting syntax repair", flush=True)
+        repair_result, repaired = repair_deepseek_json(api_key, model, content)
+        usages.append(repair_result.get("usage", {}))
+        try:
+            verdict = normalize_model_verdict(repaired)
+        except ValueError as exc:
+            validation_error = str(exc)
+    if verdict is None:
+        print(
+            f"DeepSeek returned invalid verdict ({validation_error}); retrying once",
+            flush=True,
+        )
+        retry_result, retry_content = request_deepseek(
             api_key,
             model,
             [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": serialized},
+                *messages,
+                {
+                    "role": "user",
+                    "content": (
+                        "上一回輸出不符合必要 JSON schema："
+                        f"{validation_error}。請重新根據已提供的同一份 packet 判斷，"
+                        "只輸出 SYSTEM_PROMPT 指定的完整 JSON object，不得新增 packet 沒有的事實。"
+                    ),
+                },
             ],
         )
-        verdict = parse_json_object(content)
-    except ValueError:
-        print("DeepSeek returned invalid JSON; attempting syntax repair", flush=True)
-        repair_result, verdict = repair_deepseek_json(api_key, model, content)
-        initial_usage = result.get("usage", {})
-        repair_usage = repair_result.get("usage", {})
-        combined_usage = dict(initial_usage)
-        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
-            combined_usage[key] = int(initial_usage.get(key) or 0) + int(
-                repair_usage.get(key) or 0
-            )
-        combined_usage["repairAttempts"] = 1
-        result["usage"] = combined_usage
-    decision = str(verdict.get("decision", "")).lower()
-    if decision not in {"mergeable", "needs_changes", "insufficient"}:
-        raise RuntimeError(f"DeepSeek returned unsupported decision: {decision}")
-    reply = str(verdict.get("reply", "")).strip()
-    if not reply:
-        raise RuntimeError("DeepSeek returned an empty reply")
-    if not isinstance(verdict.get("evidence"), list):
-        raise RuntimeError("DeepSeek returned no evidence array")
-    if not isinstance(verdict.get("verification"), list):
-        verdict["verification"] = []
-    if not isinstance(verdict.get("requestedEvidence"), list):
-        verdict["requestedEvidence"] = []
-    verdict["reply"] = truncate(reply, MAX_COMMENT_CHARS)
-    verdict["usage"] = result.get("usage", {})
+        usages.append(retry_result.get("usage", {}))
+        try:
+            verdict = normalize_model_verdict(parse_json_object(retry_content))
+        except ValueError as exc:
+            raise RuntimeError(
+                f"DeepSeek returned invalid verdict after retry: {exc}"
+            ) from exc
+    verdict["usage"] = sum_usage(usages)
     return verdict
 
 

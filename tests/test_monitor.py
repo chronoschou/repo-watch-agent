@@ -287,6 +287,32 @@ class MonitorTests(unittest.TestCase):
         repair_messages = request.call_args_list[1].args[2]
         self.assertNotIn("smokeTest", repair_messages[1]["content"])
 
+    def test_call_deepseek_retries_invalid_schema_with_full_context(self):
+        initial = (
+            {"usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}},
+            '{"decision":"","reply":"需要重試","evidence":[]}',
+        )
+        retried = (
+            {"usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150}},
+            '{"decision":"insufficient","reply":"需要證據","evidence":[]}',
+        )
+        with patch.object(
+            monitor,
+            "request_deepseek",
+            side_effect=[initial, retried],
+        ) as request:
+            verdict = monitor.call_deepseek(
+                "key",
+                "deepseek-chat",
+                {"smokeTest": True, "instruction": "review"},
+            )
+        self.assertEqual(verdict["decision"], "insufficient")
+        self.assertEqual(verdict["usage"]["total_tokens"], 270)
+        self.assertEqual(request.call_count, 2)
+        retry_messages = request.call_args_list[1].args[2]
+        self.assertIn("smokeTest", retry_messages[1]["content"])
+        self.assertIn("不符合必要 JSON schema", retry_messages[-1]["content"])
+
     def test_mark_item_seen_updates_all_snapshot_ids(self):
         current = {}
         snapshot = {
