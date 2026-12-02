@@ -14,7 +14,7 @@
       "product": "MarGod",
       "default_branch": "main",
       "profile": "profiles/margod.md",
-      "health_url": "https://margod.win/api/config",
+      "health_url": "https://margod.win/api/health",
       "health_mode": "http"
     },
     {
