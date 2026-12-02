@@ -684,6 +684,15 @@
       "action": "reject",
       "status": "rejected",
       "handledAt": "2026-12-02T05:57:12Z"
+    },
+    "ab25b5bebc9e7260fbf0a46d3f63f65d": {
+      "approvalId": "ab25b5bebc9e7260fbf0a46d3f63f65d",
+      "repo": "chronoschou/Zenisis",
+      "prNumber": 9999,
+      "headSha": "4444444444444444444444444444444444444444",
+      "action": "reject",
+      "status": "rejected",
+      "handledAt": "2026-12-02T06:04:13Z"
     }
   }
 }
