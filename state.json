@@ -491,11 +491,17 @@
           "bodyHash": "e900b157673cd307845d0621f7b6f6b6bd9a793174bd6cbe03a137cf53a3d2b6",
           "headSha": null,
           "seenCommentIds": [
-            7304335250
+            7304335250,
+            7331181275,
+            7336461475,
+            7336524280
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/issues/37#issuecomment-7338168638",
+          "lastProcessedAt": "2026-12-02T07:25:37Z",
+          "lastDecision": "insufficient"
         },
         "pr:17": {
           "bodyHash": "bcd3cd73f9ca4977bb7fd1fc19db642e1947e70de9dc55566bca3acecef95c25",
@@ -675,17 +681,26 @@
           "baselineAt": "2026-12-01T08:37:57Z"
         },
         "pr:38": {
-          "bodyHash": null,
-          "headSha": null,
-          "seenCommentIds": [],
+          "bodyHash": "98ebf7bb83c19069a657eb79e15c247c23a7027039779c9e9bfe4cd1b42b448d",
+          "headSha": "2a1b1e8dba8eed2fd4bfce6e424d6dc64c2fc3c5",
+          "seenCommentIds": [
+            7337020029,
+            7337020702,
+            7337020906,
+            7337021147,
+            7337177532
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/pull/38#issuecomment-7338119945",
+          "lastProcessedAt": "2026-12-02T07:23:10Z",
+          "lastDecision": "insufficient"
         }
       },
       "health": {
         "ok": true,
         "httpStatus": 200,
-        "commitSha": null,
+        "commitSha": "f704547d7077",
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
