@@ -1289,17 +1289,27 @@ def notify_line_result(
     )
 
 
+def parse_health_release(payload: dict[str, Any]) -> dict[str, Any]:
+    release = payload.get("release")
+    if not isinstance(release, dict):
+        release = {}
+    return {
+        "commitSha": payload.get("commitSha") or release.get("commitSha"),
+        "deployment": payload.get("deployment") or release.get("deployment"),
+    }
+
+
 def probe_health(url: str) -> dict[str, Any]:
     request = Request(url, headers={"User-Agent": "repo-watch-agent"})
     try:
         with urlopen(request, timeout=20) as response:
             raw = response.read(100_000)
             payload = json.loads(raw) if raw else {}
+            release = parse_health_release(payload)
             return {
                 "ok": 200 <= response.status < 400,
                 "httpStatus": response.status,
-                "commitSha": payload.get("commitSha"),
-                "deployment": (payload.get("release") or {}).get("deployment"),
+                **release,
             }
     except Exception as exc:
         return {"ok": False, "error": truncate(str(exc), 500)}

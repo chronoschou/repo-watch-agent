@@ -253,6 +253,19 @@ class MonitorTests(unittest.TestCase):
         )
         self.assertEqual(state["lastScheduledHeartbeatAt"], "2027-01-01T00:00:00Z")
 
+    def test_parse_health_release_supports_nested_release_fields(self):
+        parsed = monitor.parse_health_release(
+            {
+                "ok": True,
+                "release": {
+                    "deployment": "cloudflare-workers",
+                    "commitSha": "58194b8d4bff",
+                },
+            }
+        )
+        self.assertEqual(parsed["deployment"], "cloudflare-workers")
+        self.assertEqual(parsed["commitSha"], "58194b8d4bff")
+
     def test_call_deepseek_repairs_invalid_json_without_resending_repo(self):
         initial = (
             {"usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}},
