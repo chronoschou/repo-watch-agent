@@ -366,33 +366,45 @@
           "headSha": "8c16d6dd21f2446afa569094dbe3b79a9df9a0d1",
           "seenCommentIds": [
             7241617642,
-            7298388868
+            7298388868,
+            7331926850
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/8#issuecomment-7338014365",
+          "lastProcessedAt": "2026-12-02T07:18:00Z",
+          "lastDecision": "insufficient"
         },
         "pr:7": {
           "bodyHash": "2df1d70e50d20edca200d2601960614d85fcb43c7a2efc3879e8a1849e3ffd4b",
           "headSha": "4e3f549a29e074a267d1b9335533597bbb0ea64e",
           "seenCommentIds": [
             7241617379,
-            7298388326
+            7298388326,
+            7331926470
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/7#issuecomment-7338023154",
+          "lastProcessedAt": "2026-12-02T07:18:26Z",
+          "lastDecision": "insufficient"
         },
         "pr:6": {
           "bodyHash": "b55a8e0a5aedcd9433ba53e2243e37e2081eab1bc7d6668755b187ec8c11ff1d",
           "headSha": "5eabcc953449fdcab5b45c612f305767dd823c38",
           "seenCommentIds": [
             7241617111,
-            7298387882
+            7298387882,
+            7331926085
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/6#issuecomment-7338030967",
+          "lastProcessedAt": "2026-12-02T07:18:49Z",
+          "lastDecision": "insufficient"
         },
         "pr:5": {
           "bodyHash": "94b9e00fb29b71f1acab4b39a98fc35f11bb70d5a492a6335893c16d21cd5624",
