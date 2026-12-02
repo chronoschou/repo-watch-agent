@@ -23,11 +23,35 @@ class MonitorTests(unittest.TestCase):
                             {"name": "build", "status": "completed", "conclusion": "failure"},
                         ]
                     }
-                return {"state": "success", "statuses": []}
+                if path.endswith("/status"):
+                    return {"state": "success", "statuses": []}
+                return {"workflow_runs": []}
 
         summary = monitor.check_run_summary(FakeGitHub(), "owner/repo", "abc")
         self.assertEqual(summary["state"], "failure")
         self.assertEqual(summary["failed"], ["build"])
+
+    def test_check_run_summary_falls_back_to_actions(self):
+        class FakeGitHub:
+            def get(self, path, accept=None):
+                if "check-runs" in path:
+                    raise RuntimeError("GitHub API 403: forbidden")
+                if path.endswith("/status"):
+                    return {"state": "pending", "statuses": []}
+                return {
+                    "workflow_runs": [
+                        {
+                            "name": "CI",
+                            "status": "completed",
+                            "conclusion": "success",
+                        }
+                    ]
+                }
+
+        summary = monitor.check_run_summary(FakeGitHub(), "owner/repo", "abc")
+        self.assertEqual(summary["state"], "success")
+        self.assertEqual(summary["success"], ["CI"])
+        self.assertFalse(summary["checkRunAccess"])
 
     def test_mergeable_requires_successful_ci(self):
         verdict = {"decision": "mergeable", "reply": "可以"}

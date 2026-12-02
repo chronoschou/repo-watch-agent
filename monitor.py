@@ -441,11 +441,21 @@ def mark_item_seen(current: dict[str, Any], snapshot: dict[str, Any], decision: 
 
 
 def check_run_summary(github: GitHubAPI, repo: str, sha: str) -> dict[str, Any]:
-    runs = github.get(
-        f"/repos/{repo}/commits/{sha}/check-runs?per_page=100",
-        accept="application/vnd.github+json",
-    )
+    check_run_access = True
+    try:
+        runs = github.get(
+            f"/repos/{repo}/commits/{sha}/check-runs?per_page=100",
+            accept="application/vnd.github+json",
+        )
+    except RuntimeError as exc:
+        if "GitHub API 403" not in str(exc):
+            raise
+        check_run_access = False
+        runs = {}
     statuses = github.get(f"/repos/{repo}/commits/{sha}/status")
+    actions = github.get(
+        f"/repos/{repo}/actions/runs?head_sha={sha}&per_page=100"
+    )
     details = runs.get("check_runs", []) if isinstance(runs, dict) else []
     failed: list[str] = []
     pending: list[str] = []
@@ -466,6 +476,16 @@ def check_run_summary(github: GitHubAPI, repo: str, sha: str) -> dict[str, Any]:
         failed.append("combined-status")
     elif status_state == "pending" and status_contexts:
         pending.append("combined-status")
+    for run in actions.get("workflow_runs", []):
+        name = str(run.get("name", "workflow"))
+        status = run.get("status")
+        conclusion = run.get("conclusion")
+        if status != "completed":
+            pending.append(name)
+        elif conclusion in {"success", "neutral", "skipped"}:
+            success.append(name)
+        else:
+            failed.append(name)
 
     if failed:
         state = "failure"
@@ -481,6 +501,7 @@ def check_run_summary(github: GitHubAPI, repo: str, sha: str) -> dict[str, Any]:
         "success": success[:30],
         "failed": failed[:30],
         "pending": pending[:30],
+        "checkRunAccess": check_run_access,
     }
 
 
