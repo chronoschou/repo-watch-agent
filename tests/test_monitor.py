@@ -2,6 +2,7 @@ import copy
 import importlib.util
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -225,6 +226,32 @@ class MonitorTests(unittest.TestCase):
     def test_parse_json_object_rejects_truncated_json(self):
         with self.assertRaises(ValueError):
             monitor.parse_json_object('{"decision":"insufficient","reply":"未完')
+
+    def test_schedule_keepalive_updates_monthly_only_for_scheduled_runs(self):
+        current = datetime(2026, 12, 2, tzinfo=timezone.utc)
+        state = {}
+        self.assertFalse(
+            monitor.refresh_schedule_keepalive(state, current, event_name="push")
+        )
+        self.assertTrue(
+            monitor.refresh_schedule_keepalive(state, current, event_name="schedule")
+        )
+        self.assertEqual(state["lastScheduledHeartbeatAt"], "2026-12-02T00:00:00Z")
+        self.assertFalse(
+            monitor.refresh_schedule_keepalive(
+                state,
+                current + timedelta(days=29),
+                event_name="schedule",
+            )
+        )
+        self.assertTrue(
+            monitor.refresh_schedule_keepalive(
+                state,
+                current + timedelta(days=30),
+                event_name="schedule",
+            )
+        )
+        self.assertEqual(state["lastScheduledHeartbeatAt"], "2027-01-01T00:00:00Z")
 
     def test_call_deepseek_repairs_invalid_json_without_resending_repo(self):
         initial = (

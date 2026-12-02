@@ -30,6 +30,7 @@ CONFIG_PATH = ROOT / "config" / "repositories.json"
 GITHUB_API = "https://api.github.com"
 DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
 LOAD_LOOKBACK = timedelta(days=8)
+KEEPALIVE_INTERVAL = timedelta(days=30)
 MAX_ITEMS_PER_RUN = 3
 MAX_CONTEXT_CHARS = 36_000
 MAX_DIFF_CHARS = 18_000
@@ -95,6 +96,22 @@ def parse_time(value: str | None) -> datetime | None:
     if not value:
         return None
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def refresh_schedule_keepalive(
+    state: dict[str, Any],
+    current: datetime,
+    event_name: str | None = None,
+) -> bool:
+    """Create monthly repository activity so GitHub does not disable schedules."""
+    event_name = event_name or os.environ.get("WATCH_EVENT_NAME", "")
+    if event_name != "schedule":
+        return False
+    last = parse_time(state.get("lastScheduledHeartbeatAt"))
+    if last is not None and current - last < KEEPALIVE_INTERVAL:
+        return False
+    state["lastScheduledHeartbeatAt"] = iso_utc(current)
+    return True
 
 
 def text_hash(*parts: str | None) -> str:
@@ -1555,6 +1572,7 @@ def run_monitor(
         check_health(central, repo_config, section, bootstrap=False)
         check_workflow_runs(github, central, repo_config, section, bootstrap=False)
 
+    refresh_schedule_keepalive(state, current)
     print(f"processed_items={processed} deferred_items={len(deferred)}", flush=True)
     if errors:
         raise RuntimeError(f"{len(errors)} item(s) failed: {' | '.join(errors)}")
