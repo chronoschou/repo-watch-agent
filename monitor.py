@@ -798,6 +798,20 @@ def call_deepseek(api_key: str, model: str, packet: dict[str, Any]) -> dict[str,
                 str(packet["pullRequest"].get("diff", "")),
                 10_000,
             )
+        trimmed_conversation = []
+        for value in packet.get("conversation", [])[-6:]:
+            item = dict(value)
+            item["body"] = truncate(str(item.get("body", "")), 1_000)
+            trimmed_conversation.append(item)
+        packet["conversation"] = trimmed_conversation
+        serialized = json.dumps(packet, ensure_ascii=False)
+    if len(serialized) > MAX_CONTEXT_CHARS:
+        packet["codegraph"] = truncate(str(packet.get("codegraph", "")), 2_500)
+        if packet.get("pullRequest"):
+            packet["pullRequest"]["diff"] = truncate(
+                str(packet["pullRequest"].get("diff", "")),
+                6_000,
+            )
         serialized = json.dumps(packet, ensure_ascii=False)
     if len(serialized) > MAX_CONTEXT_CHARS:
         raise RuntimeError(
