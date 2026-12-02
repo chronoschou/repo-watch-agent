@@ -35,6 +35,8 @@ MAX_CONTEXT_CHARS = 36_000
 MAX_DIFF_CHARS = 18_000
 MAX_CODEGRAPH_CHARS = 10_000
 MAX_COMMENT_CHARS = 12_000
+IGNORED_DEPLOYMENT_APPS = {"vercel", "zeabur"}
+IGNORED_STATUS_CONTEXTS = {"vercel", "zeabur"}
 
 SYSTEM_PROMPT = """\
 你是四個軟體產品的 GitHub 維護代理。你的工作是審閱 anix 建立或更新的 Issue、PR、commit、review，
@@ -460,8 +462,13 @@ def check_run_summary(github: GitHubAPI, repo: str, sha: str) -> dict[str, Any]:
     failed: list[str] = []
     pending: list[str] = []
     success: list[str] = []
+    ignored: list[str] = []
     for run in details:
         name = str(run.get("name", "unnamed"))
+        app = str((run.get("app") or {}).get("slug", "")).lower()
+        if app in IGNORED_DEPLOYMENT_APPS:
+            ignored.append(name)
+            continue
         conclusion = run.get("conclusion")
         status = run.get("status")
         if status != "completed":
@@ -470,12 +477,18 @@ def check_run_summary(github: GitHubAPI, repo: str, sha: str) -> dict[str, Any]:
             success.append(name)
         else:
             failed.append(name)
-    status_state = str(statuses.get("state", "pending"))
     status_contexts = statuses.get("statuses", []) if isinstance(statuses, dict) else []
-    if status_state in {"failure", "error"}:
-        failed.append("combined-status")
-    elif status_state == "pending" and status_contexts:
-        pending.append("combined-status")
+    relevant_contexts = []
+    for status in status_contexts:
+        context = str(status.get("context", "combined-status"))
+        if context.lower() in IGNORED_STATUS_CONTEXTS:
+            ignored.append(context)
+            continue
+        relevant_contexts.append(status)
+        if status.get("state") in {"failure", "error"}:
+            failed.append(context)
+        elif status.get("state") == "pending":
+            pending.append(context)
     for run in actions.get("workflow_runs", []):
         name = str(run.get("name", "workflow"))
         status = run.get("status")
@@ -491,7 +504,9 @@ def check_run_summary(github: GitHubAPI, repo: str, sha: str) -> dict[str, Any]:
         state = "failure"
     elif pending:
         state = "pending"
-    elif success:
+    elif success or (relevant_contexts and all(
+        status.get("state") == "success" for status in relevant_contexts
+    )):
         state = "success"
     else:
         state = "missing"
@@ -502,6 +517,7 @@ def check_run_summary(github: GitHubAPI, repo: str, sha: str) -> dict[str, Any]:
         "failed": failed[:30],
         "pending": pending[:30],
         "checkRunAccess": check_run_access,
+        "ignored": ignored[:30],
     }
 
 

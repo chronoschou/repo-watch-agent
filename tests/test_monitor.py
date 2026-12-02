@@ -53,6 +53,36 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(summary["success"], ["CI"])
         self.assertFalse(summary["checkRunAccess"])
 
+    def test_check_run_summary_ignores_retired_deployments(self):
+        class FakeGitHub:
+            def get(self, path, accept=None):
+                if "check-runs" in path:
+                    return {"check_runs": []}
+                if path.endswith("/status"):
+                    return {
+                        "state": "failure",
+                        "statuses": [
+                            {
+                                "context": "Vercel",
+                                "state": "failure",
+                                "description": "Deployment was blocked",
+                            }
+                        ],
+                    }
+                return {
+                    "workflow_runs": [
+                        {
+                            "name": "CI",
+                            "status": "completed",
+                            "conclusion": "success",
+                        }
+                    ]
+                }
+
+        summary = monitor.check_run_summary(FakeGitHub(), "owner/repo", "abc")
+        self.assertEqual(summary["state"], "success")
+        self.assertEqual(summary["ignored"], ["Vercel"])
+
     def test_mergeable_requires_successful_ci(self):
         verdict = {"decision": "mergeable", "reply": "可以"}
         pull = {
