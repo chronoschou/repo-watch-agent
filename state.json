@@ -488,13 +488,16 @@
           "seenCommentIds": [
             7241617642,
             7298388868,
-            7331926850
+            7331926850,
+            7338014365,
+            7352397486,
+            7355970717
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/8#issuecomment-7338014365",
-          "lastProcessedAt": "2026-12-02T07:18:00Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/8#issuecomment-7369961843",
+          "lastProcessedAt": "2026-12-03T06:33:05Z",
           "lastDecision": "insufficient"
         },
         "pr:7": {
@@ -503,13 +506,16 @@
           "seenCommentIds": [
             7241617379,
             7298388326,
-            7331926470
+            7331926470,
+            7338023154,
+            7352396772,
+            7355969869
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/7#issuecomment-7338023154",
-          "lastProcessedAt": "2026-12-02T07:18:26Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/7#issuecomment-7369976738",
+          "lastProcessedAt": "2026-12-03T06:33:53Z",
           "lastDecision": "insufficient"
         },
         "pr:6": {
@@ -518,13 +524,16 @@
           "seenCommentIds": [
             7241617111,
             7298387882,
-            7331926085
+            7331926085,
+            7338030967,
+            7352396136,
+            7355969008
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/6#issuecomment-7338030967",
-          "lastProcessedAt": "2026-12-02T07:18:49Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/6#issuecomment-7369985035",
+          "lastProcessedAt": "2026-12-03T06:34:21Z",
           "lastDecision": "insufficient"
         },
         "pr:5": {
