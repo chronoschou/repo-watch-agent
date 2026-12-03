@@ -36,13 +36,15 @@
             7355918630,
             7356136656,
             7366741531,
-            7367137793
+            7367137793,
+            7367184943,
+            7368190282
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/23#issuecomment-7367184943",
-          "lastProcessedAt": "2026-12-03T04:01:38Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/23#issuecomment-7368841557",
+          "lastProcessedAt": "2026-12-03T05:32:03Z",
           "lastDecision": "insufficient"
         },
         "pr:5": {
@@ -119,13 +121,15 @@
             7366668946,
             7366887844,
             7367188863,
-            7368279878
+            7368279878,
+            7368298542,
+            7368546979
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/6#issuecomment-7368298542",
-          "lastProcessedAt": "2026-12-03T05:01:50Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/6#issuecomment-7368837703",
+          "lastProcessedAt": "2026-12-03T05:31:51Z",
           "lastDecision": "insufficient"
         },
         "pr:4": {
@@ -410,13 +414,16 @@
           "headSha": "1e5af1fa043e67e4febc6dd8a9e77e234609f5ab",
           "seenCommentIds": [
             7299008424,
-            7331928025
+            7331928025,
+            7337929863,
+            7352399319,
+            7355973106
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/4#issuecomment-7337929863",
-          "lastProcessedAt": "2026-12-02T07:13:47Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/4#issuecomment-7368852750",
+          "lastProcessedAt": "2026-12-03T05:32:41Z",
           "lastDecision": "insufficient"
         },
         "pr:14": {
