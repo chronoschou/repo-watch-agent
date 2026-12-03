@@ -1,6 +1,7 @@
 import { SELF } from "cloudflare:test";
 import { expect, it } from "vite-plus/test";
 import {
+	parseLineText,
 	verifyLineSignature,
 	verifyMonitorSignature,
 } from "../src/index.ts";
@@ -20,6 +21,33 @@ it("rejects unsigned monitor notifications", async () => {
 		body: "{}",
 	});
 	expect(response.status).toBe(401);
+});
+
+it("rejects unsigned question answers", async () => {
+	const response = await SELF.fetch("https://example.com/github/answer", {
+		method: "POST",
+		body: "{}",
+	});
+	expect(response.status).toBe(401);
+});
+
+it("parses product commands and free-form questions", () => {
+	expect(parseLineText("/margod 現在跑哪一版？")).toEqual({
+		kind: "product",
+		product: "margod",
+		question: "現在跑哪一版？",
+	});
+	expect(parseLineText("/fymb")).toEqual({
+		kind: "product",
+		product: "fymb",
+		question: "",
+	});
+	expect(parseLineText("Zenisis 最近改了什麼？")).toEqual({
+		kind: "question",
+		product: "auto",
+		question: "Zenisis 最近改了什麼？",
+	});
+	expect(parseLineText("/help")).toEqual({ kind: "help" });
 });
 
 it("verifies monitor signatures", async () => {

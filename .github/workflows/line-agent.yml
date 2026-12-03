@@ -1,0 +1,31 @@
+name: LINE product agent
+
+on:
+  repository_dispatch:
+    types: [line_question]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: line-product-agent
+  cancel-in-progress: false
+
+jobs:
+  answer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CROSS_REPO_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+      DEEPSEEK_API_KEY: ${{ secrets.DK_API }}
+      DEEPSEEK_MODEL: deepseek-chat
+      LINE_APPROVAL_URL: ${{ vars.LINE_APPROVAL_URL }}
+      MONITOR_SHARED_SECRET: ${{ secrets.MONITOR_SHARED_SECRET }}
+      QUESTION_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Answer LINE question
+        run: python question.py

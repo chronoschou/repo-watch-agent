@@ -7,14 +7,31 @@ Cloud-only maintenance monitor for:
 - `chronoschou/agent-z`
 - `chronoschou/Zenisis`
 
-The workflow runs every 30 minutes. It performs a cheap GitHub API scan first and
-only invokes DeepSeek when anix has a new comment, review, issue body change, or
-PR head change. CodeGraph builds a temporary index only for an event that needs
-code context.
+The LINE Worker uses a Cloudflare Cron Trigger to dispatch a
+`repo_watch_schedule` event every 30 minutes. The GitHub workflow's native cron
+stays enabled as a fallback. The monitor performs a cheap GitHub API scan first
+and only invokes DeepSeek when anix has a new comment, review, issue body change,
+or PR head change. CodeGraph builds a temporary index only for an event that
+needs code context.
 
 Mergeable PRs are sent to the owner's LINE account through
 `line-approval-worker`. The LINE action is a one-time approval bound to the
 reviewed commit SHA. GitHub Actions rechecks the PR before merging.
+
+The same LINE channel accepts owner-only product questions. Examples:
+
+```text
+/fymb 現在線上版本是什麼？
+/margod 最近改了什麼？
+/zenisis PR 38 還缺什麼？
+/agent-z 哪些功能目前只能靜態審查？
+```
+
+The worker acknowledges immediately, dispatches `line_question` to GitHub
+Actions, retrieves health, recent commits, Issues/PRs, documents and targeted
+code-search evidence, then pushes a grounded answer back to LINE. Conversation
+state lasts seven days in Cloudflare KV. Free-form LINE messages cannot merge,
+deploy, change production data, or authorize payments.
 
 ## Safety boundaries
 

@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   repository_dispatch:
-    types: [line_approval]
+    types: [line_approval, repo_watch_schedule]
   workflow_dispatch:
     inputs:
       action:
@@ -56,9 +56,11 @@ jobs:
   monitor:
     needs: verify
     if: >
-      github.event_name != 'repository_dispatch' &&
+      (github.event_name == 'repository_dispatch' &&
+      github.event.action == 'repo_watch_schedule') ||
+      (github.event_name != 'repository_dispatch' &&
       (github.event_name == 'workflow_dispatch' ||
-      vars.WATCH_ENABLED == 'true')
+      vars.WATCH_ENABLED == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -68,7 +70,7 @@ jobs:
       DEEPSEEK_MODEL: deepseek-chat
       LINE_APPROVAL_URL: ${{ vars.LINE_APPROVAL_URL }}
       MONITOR_SHARED_SECRET: ${{ secrets.MONITOR_SHARED_SECRET }}
-      WATCH_EVENT_NAME: ${{ github.event_name }}
+      WATCH_EVENT_NAME: ${{ github.event.action == 'repo_watch_schedule' && 'schedule' || github.event_name }}
       RECHECK_REPO: ${{ github.event.inputs.recheck_repo }}
       RECHECK_PR: ${{ github.event.inputs.recheck_pr }}
     steps:
@@ -123,7 +125,9 @@ jobs:
 
   approval:
     needs: verify
-    if: github.event_name == 'repository_dispatch'
+    if: >
+      github.event_name == 'repository_dispatch' &&
+      github.event.action == 'line_approval'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

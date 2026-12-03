@@ -27,10 +27,19 @@ const ALLOWED_REPOS = new Set([
 	"chronoschou/agent-z",
 	"chronoschou/Zenisis",
 ]);
+const PRODUCTS = {
+	fymb: { repo: "chronoschou/fymb", label: "FYM" },
+	margod: { repo: "chronoschou/margod", label: "MARGOD" },
+	"agent-z": { repo: "chronoschou/agent-z", label: "Agent-Z" },
+	zenisis: { repo: "chronoschou/Zenisis", label: "Zenisis" },
+} as const;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const APPROVAL_TTL_SECONDS = 24 * 60 * 60;
+const QUESTION_TTL_SECONDS = 60 * 60;
+const CHAT_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_BODY_BYTES = 64 * 1024;
+const MAX_QUESTION_CHARS = 2_000;
 
 function json(data: unknown, status = 200): Response {
 	return new Response(JSON.stringify(data), {
@@ -270,10 +279,32 @@ function parsePostback(data: string): { action: string; id: string } | null {
 	return { action, id };
 }
 
-async function dispatchGithubApproval(
+type ProductKey = keyof typeof PRODUCTS;
+type ChatTurn = { role: "user" | "assistant"; text: string; at: string };
+
+export function parseLineText(text: string):
+	| { kind: "help" }
+	| { kind: "product"; product: ProductKey; question: string }
+	| { kind: "question"; product: ProductKey | "auto"; question: string }
+	| null {
+	const value = text.trim();
+	if (!value) return null;
+	if (value === "/help") return { kind: "help" };
+	const match = /^\/(fymb|margod|agent-z|zenisis)(?:\s+([\s\S]+))?$/i.exec(value);
+	if (!match) {
+		return { kind: "question", product: "auto", question: value.slice(0, MAX_QUESTION_CHARS) };
+	}
+	const product = match[1].toLowerCase() as ProductKey;
+	const question = (match[2] || "").trim().slice(0, MAX_QUESTION_CHARS);
+	return question
+		? { kind: "product", product, question }
+		: { kind: "product", product, question: "" };
+}
+
+async function dispatchGithubEvent(
 	env: Env,
-	approval: Approval,
-	action: "approve" | "reject",
+	eventType: string,
+	payload: Record<string, unknown>,
 ): Promise<void> {
 	const response = await fetch(
 		`https://api.github.com/repos/${env.GITHUB_DISPATCH_REPO}/dispatches`,
@@ -287,20 +318,28 @@ async function dispatchGithubApproval(
 				"x-github-api-version": "2022-11-28",
 			},
 			body: JSON.stringify({
-				event_type: "line_approval",
-				client_payload: {
-					approvalId: approval.id,
-					repo: approval.repo,
-					prNumber: approval.prNumber,
-					headSha: approval.headSha,
-					action,
-				},
+				event_type: eventType,
+				client_payload: payload,
 			}),
 		},
 	);
 	if (response.status !== 204) {
 		throw new Error(`GitHub dispatch failed with ${response.status}`);
 	}
+}
+
+async function dispatchGithubApproval(
+	env: Env,
+	approval: Approval,
+	action: "approve" | "reject",
+): Promise<void> {
+	await dispatchGithubEvent(env, "line_approval", {
+		approvalId: approval.id,
+		repo: approval.repo,
+		prNumber: approval.prNumber,
+		headSha: approval.headSha,
+		action,
+	});
 }
 
 async function handleApprovalAction(
@@ -356,6 +395,169 @@ async function handleApprovalAction(
 	}
 }
 
+function productLabel(product: ProductKey | "auto"): string {
+	return product === "auto" ? "偵測中的產品" : PRODUCTS[product].label;
+}
+
+async function loadChatHistory(env: Env, userId: string): Promise<ChatTurn[]> {
+	const raw = await env.APPROVALS.get(`chat:${userId}:history`);
+	if (!raw) return [];
+	try {
+		const parsed = JSON.parse(raw) as unknown;
+		return Array.isArray(parsed)
+			? (parsed as ChatTurn[]).filter(
+					(turn) =>
+						(turn.role === "user" || turn.role === "assistant") &&
+						typeof turn.text === "string",
+				)
+			: [];
+	} catch {
+		return [];
+	}
+}
+
+async function saveChatHistory(
+	env: Env,
+	userId: string,
+	history: ChatTurn[],
+): Promise<void> {
+	await env.APPROVALS.put(
+		`chat:${userId}:history`,
+		JSON.stringify(history.slice(-8)),
+		{ expirationTtl: CHAT_TTL_SECONDS },
+	);
+}
+
+async function handleLineText(
+	env: Env,
+	userId: string,
+	replyToken: string,
+	text: string,
+): Promise<void> {
+	if (!safeEqual(userId, env.LINE_OWNER_USER_ID)) {
+		await replyLine(env, replyToken, "此帳號未授權使用產品管理 Agent。");
+		return;
+	}
+	const parsed = parseLineText(text);
+	if (!parsed) return;
+	if (parsed.kind === "help") {
+		await replyLine(
+			env,
+			replyToken,
+			[
+				"直接問產品問題即可。指定產品：",
+				"/fymb、/margod、/zenisis、/agent-z",
+				"例如：",
+				"/margod 現在線上版本是什麼？",
+				"/fymb PR 25 改了什麼？",
+				"回答會附 commit、Issue／PR 或程式來源；資料不足時會直接說不足。",
+			].join("\n"),
+		);
+		return;
+	}
+
+	const activeRaw = await env.APPROVALS.get(`chat:${userId}:product`);
+	const activeProduct = Object.hasOwn(PRODUCTS, activeRaw || "")
+		? (activeRaw as ProductKey)
+		: null;
+	const product =
+		parsed.kind === "product"
+			? parsed.product
+			: parsed.product === "auto"
+				? activeProduct || "auto"
+				: parsed.product;
+	if (parsed.kind === "product") {
+		await env.APPROVALS.put(`chat:${userId}:product`, parsed.product, {
+			expirationTtl: CHAT_TTL_SECONDS,
+		});
+	}
+	if (parsed.kind === "product" && !parsed.question) {
+		await replyLine(
+			env,
+			replyToken,
+			`已切換到 ${PRODUCTS[parsed.product].label}。直接問下一個問題。`,
+		);
+		return;
+	}
+
+	const requestId = crypto.randomUUID().replaceAll("-", "");
+	const history = await loadChatHistory(env, userId);
+	const now = new Date().toISOString();
+	history.push({ role: "user", text: parsed.question, at: now });
+	await saveChatHistory(env, userId, history);
+	await env.APPROVALS.put(
+		`question:${requestId}`,
+		JSON.stringify({
+			requestId,
+			product,
+			question: parsed.question,
+			userId,
+			createdAt: now,
+		}),
+		{ expirationTtl: QUESTION_TTL_SECONDS },
+	);
+	try {
+		await dispatchGithubEvent(env, "line_question", {
+			requestId,
+			product,
+			question: parsed.question,
+			history: history.slice(-6),
+		});
+		await replyLine(
+			env,
+			replyToken,
+			`收到，正在查 ${productLabel(product)}。需要讀程式時會多花一點時間，查完直接回你。`,
+		);
+	} catch (error) {
+		console.error("question_dispatch_failed", String(error));
+		await env.APPROVALS.delete(`question:${requestId}`);
+		await replyLine(env, replyToken, "目前無法把問題送到查詢工作流，這次沒有開始查。");
+	}
+}
+
+async function handleQuestionAnswer(request: Request, env: Env): Promise<Response> {
+	const body = await bodyWithLimit(request);
+	if (body === null) return json({ ok: false, error: "invalid_body" }, 413);
+	const signature = request.headers.get("x-monitor-signature") || "";
+	if (!(await verifyMonitorSignature(body, signature, env.MONITOR_SHARED_SECRET))) {
+		return json({ ok: false, error: "unauthorized" }, 401);
+	}
+	let value: Record<string, unknown>;
+	try {
+		value = JSON.parse(body) as Record<string, unknown>;
+	} catch {
+		return json({ ok: false, error: "invalid_json" }, 400);
+	}
+	const requestId = typeof value.requestId === "string" ? value.requestId : "";
+	const message = typeof value.message === "string" ? value.message.trim() : "";
+	const status = typeof value.status === "string" ? value.status : "";
+	if (
+		!/^[0-9a-f]{32}$/.test(requestId) ||
+		!message ||
+		!["answered", "insufficient", "error"].includes(status)
+	) {
+		return json({ ok: false, error: "invalid_payload" }, 400);
+	}
+	const key = `question:${requestId}`;
+	const raw = await env.APPROVALS.get(key);
+	if (!raw) return json({ ok: false, error: "question_not_found" }, 404);
+	const pending = JSON.parse(raw) as { userId?: string };
+	const userId = pending.userId || env.LINE_OWNER_USER_ID;
+	await sendLinePush(env, {
+		type: "text",
+		text: message.slice(0, 5_000),
+	});
+	await env.APPROVALS.delete(key);
+	const history = await loadChatHistory(env, userId);
+	history.push({
+		role: "assistant",
+		text: message.slice(0, 3_000),
+		at: new Date().toISOString(),
+	});
+	await saveChatHistory(env, userId, history);
+	return json({ ok: true });
+}
+
 async function handleLineWebhook(request: Request, env: Env): Promise<Response> {
 	const body = await bodyWithLimit(request);
 	if (body === null) return new Response("payload too large", { status: 413 });
@@ -370,14 +572,22 @@ async function handleLineWebhook(request: Request, env: Env): Promise<Response> 
 		return new Response("invalid JSON", { status: 400 });
 	}
 	for (const event of payload.events || []) {
-		if (event.type !== "postback") continue;
 		const source = (event.source || {}) as Record<string, unknown>;
-		const postback = (event.postback || {}) as Record<string, unknown>;
 		const userId = typeof source.userId === "string" ? source.userId : "";
 		const replyToken =
 			typeof event.replyToken === "string" ? event.replyToken : "";
-		const data = typeof postback.data === "string" ? postback.data : "";
-		await handleApprovalAction(env, replyToken, userId, data);
+		if (event.type === "postback") {
+			const postback = (event.postback || {}) as Record<string, unknown>;
+			const data = typeof postback.data === "string" ? postback.data : "";
+			await handleApprovalAction(env, replyToken, userId, data);
+			continue;
+		}
+		if (event.type === "message") {
+			const message = (event.message || {}) as Record<string, unknown>;
+			if (message.type === "text" && typeof message.text === "string") {
+				await handleLineText(env, userId, replyToken, message.text);
+			}
+		}
 	}
 	return new Response("ok");
 }
@@ -431,6 +641,9 @@ export default {
 		if (request.method === "POST" && url.pathname === "/github/result") {
 			return handleResult(request, env);
 		}
+		if (request.method === "POST" && url.pathname === "/github/answer") {
+			return handleQuestionAnswer(request, env);
+		}
 		if (
 			request.method === "POST" &&
 			(url.pathname === "/line/webhook" || url.pathname === "/")
@@ -441,5 +654,15 @@ export default {
 			return new Response("ok");
 		}
 		return json({ ok: false, error: "not_found" }, 404);
+	},
+	async scheduled(_controller, env, ctx): Promise<void> {
+		ctx.waitUntil(
+			dispatchGithubEvent(env, "repo_watch_schedule", {
+				source: "cloudflare-cron",
+				scheduledAt: new Date().toISOString(),
+			}).catch((error) => {
+				console.error("repo_watch_schedule_failed", String(error));
+			}),
+		);
 	},
 } satisfies ExportedHandler<Env>;
