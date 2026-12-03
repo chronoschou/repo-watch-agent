@@ -68,7 +68,7 @@
           "lastDecision": "insufficient"
         },
         "pr:7": {
-          "bodyHash": "308be7863b915bec23a27e3c2a1bac7c4e2abf8ce2c2140a77e26741f59b14c5",
+          "bodyHash": "990d3abb811aac26b779458556e9868e2b0f49639cc309781cfb3e3d6d923142",
           "headSha": "66fc9cfaf1a55945ce30b3510b0a64921bfd6b3b",
           "seenCommentIds": [
             7298407549,
@@ -87,17 +87,19 @@
             7366674053,
             7366883892,
             7367192571,
-            7367409830
+            7367409830,
+            7367758410,
+            7368192249
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/7#issuecomment-7367758410",
-          "lastProcessedAt": "2026-12-03T04:32:19Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/7#issuecomment-7368308782",
+          "lastProcessedAt": "2026-12-03T05:02:25Z",
           "lastDecision": "insufficient"
         },
         "pr:6": {
-          "bodyHash": "71f9eb8f532f45dd85e3e970b52b8b13eab99d4d64583a1016bd9e4fbce23cae",
+          "bodyHash": "6332606584f195097b804a0155c98e85253887ea0d5c45ea3677b12989a92163",
           "headSha": "031524e1b97a7f3abe0f40727a1c715f85089608",
           "seenCommentIds": [
             7216486142,
@@ -115,17 +117,19 @@
             7366195759,
             7366349844,
             7366668946,
-            7366887844
+            7366887844,
+            7367188863,
+            7368279878
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/6#issuecomment-7367188863",
-          "lastProcessedAt": "2026-12-03T04:01:51Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/6#issuecomment-7368298542",
+          "lastProcessedAt": "2026-12-03T05:01:50Z",
           "lastDecision": "insufficient"
         },
         "pr:4": {
-          "bodyHash": "850fad54ab97cb4c2e0a5c82ac454362be883b1e870da04471a6e72d808c9168",
+          "bodyHash": "9766965fb8120a88b2249b88d127c3c6c95d388fc2a851e3574291963fc7ff62",
           "headSha": "4f1d3df057b13f08d59eb45b72bb43ead8ba8d53",
           "seenCommentIds": [
             7180538101,
@@ -147,13 +151,15 @@
             7366200832,
             7366355522,
             7366665126,
-            7367724734
+            7367724734,
+            7367754533,
+            7368279369
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/4#issuecomment-7367754533",
-          "lastProcessedAt": "2026-12-03T04:32:06Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/4#issuecomment-7368302791",
+          "lastProcessedAt": "2026-12-03T05:02:05Z",
           "lastDecision": "insufficient"
         },
         "issue:20": {
