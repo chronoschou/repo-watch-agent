@@ -631,13 +631,15 @@
             7304335250,
             7331181275,
             7336461475,
-            7336524280
+            7336524280,
+            7338168638,
+            7368146889
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/issues/37#issuecomment-7338168638",
-          "lastProcessedAt": "2026-12-02T07:25:37Z",
+          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/issues/37#issuecomment-7370574092",
+          "lastProcessedAt": "2026-12-03T07:05:04Z",
           "lastDecision": "insufficient"
         },
         "pr:17": {
@@ -818,19 +820,22 @@
           "baselineAt": "2026-12-01T08:37:57Z"
         },
         "pr:38": {
-          "bodyHash": "98ebf7bb83c19069a657eb79e15c247c23a7027039779c9e9bfe4cd1b42b448d",
-          "headSha": "2a1b1e8dba8eed2fd4bfce6e424d6dc64c2fc3c5",
+          "bodyHash": "9a86b79e49410e72b24877c449ffe9686534f0530293b840aa7718b44ab50274",
+          "headSha": "2c36cd30ead227d783d4de7041ada6969e89ebd6",
           "seenCommentIds": [
             7337020029,
             7337020702,
             7337020906,
             7337021147,
-            7337177532
+            7337177532,
+            7338119945,
+            7352553683,
+            7365790499
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/pull/38#issuecomment-7338119945",
-          "lastProcessedAt": "2026-12-02T07:23:10Z",
+          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/pull/38#issuecomment-7370583277",
+          "lastProcessedAt": "2026-12-03T07:05:33Z",
           "lastDecision": "insufficient"
         },
         "pr:41": {
