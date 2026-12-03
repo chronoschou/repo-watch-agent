@@ -381,13 +381,16 @@
             7336872528,
             7337413979,
             7337854377,
-            7352262929
+            7352262929,
+            7366747020,
+            7372241198,
+            7372255641
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/margod/pull/2#issuecomment-7366747020",
-          "lastProcessedAt": "2026-12-03T03:36:36Z",
+          "lastReplyUrl": "https://github.com/chronoschou/margod/pull/2#issuecomment-7372397624",
+          "lastProcessedAt": "2026-12-03T08:31:59Z",
           "lastDecision": "insufficient"
         },
         "pr:1": {
@@ -491,13 +494,15 @@
             7331926850,
             7338014365,
             7352397486,
-            7355970717
+            7355970717,
+            7369961843,
+            7372239222
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/8#issuecomment-7369961843",
-          "lastProcessedAt": "2026-12-03T06:33:05Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/8#issuecomment-7372413434",
+          "lastProcessedAt": "2026-12-03T08:32:42Z",
           "lastDecision": "insufficient"
         },
         "pr:7": {
@@ -509,13 +514,15 @@
             7331926470,
             7338023154,
             7352396772,
-            7355969869
+            7355969869,
+            7369976738,
+            7372238923
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/7#issuecomment-7369976738",
-          "lastProcessedAt": "2026-12-03T06:33:53Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/7#issuecomment-7372422653",
+          "lastProcessedAt": "2026-12-03T08:33:07Z",
           "lastDecision": "insufficient"
         },
         "pr:6": {
