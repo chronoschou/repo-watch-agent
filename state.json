@@ -71,14 +71,16 @@
             7345034973,
             7355917936,
             7356135901,
-            7365828741
+            7365828741,
+            7366188577,
+            7366343864
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/7#issuecomment-7366188577",
-          "lastProcessedAt": "2026-12-03T03:05:26Z",
-          "lastDecision": "insufficient"
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/7#issuecomment-7366674053",
+          "lastProcessedAt": "2026-12-03T03:32:23Z",
+          "lastDecision": "needs_changes"
         },
         "pr:6": {
           "bodyHash": "71f9eb8f532f45dd85e3e970b52b8b13eab99d4d64583a1016bd9e4fbce23cae",
@@ -95,13 +97,15 @@
             7345045388,
             7355917229,
             7356135168,
-            7365828318
+            7365828318,
+            7366195759,
+            7366349844
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/6#issuecomment-7366195759",
-          "lastProcessedAt": "2026-12-03T03:05:50Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/6#issuecomment-7366668946",
+          "lastProcessedAt": "2026-12-03T03:32:06Z",
           "lastDecision": "insufficient"
         },
         "pr:4": {
@@ -123,13 +127,15 @@
             7345424249,
             7355915805,
             7356134011,
-            7365827901
+            7365827901,
+            7366200832,
+            7366355522
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/4#issuecomment-7366200832",
-          "lastProcessedAt": "2026-12-03T03:06:07Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/4#issuecomment-7366665126",
+          "lastProcessedAt": "2026-12-03T03:31:53Z",
           "lastDecision": "insufficient"
         },
         "issue:20": {
@@ -840,5 +846,6 @@
       "status": "rejected",
       "handledAt": "2026-12-02T06:04:13Z"
     }
-  }
+  },
+  "lastScheduledHeartbeatAt": "2026-12-03T03:31:21Z"
 }
