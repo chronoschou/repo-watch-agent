@@ -460,13 +460,15 @@
             7337426149,
             7337913694,
             7352398742,
-            7355972253
+            7355972253,
+            7369400087,
+            7372234938
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/14#issuecomment-7369400087",
-          "lastProcessedAt": "2026-12-03T06:03:06Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/14#issuecomment-7373820626",
+          "lastProcessedAt": "2026-12-03T09:32:23Z",
           "lastDecision": "insufficient"
         },
         "pr:13": {
@@ -479,13 +481,15 @@
             7337921979,
             7352398164,
             7355971473,
-            7355981853
+            7355981853,
+            7367771623,
+            7372226764
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/13#issuecomment-7367771623",
-          "lastProcessedAt": "2026-12-03T04:33:00Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/13#issuecomment-7373829177",
+          "lastProcessedAt": "2026-12-03T09:32:45Z",
           "lastDecision": "insufficient"
         },
         "pr:8": {
