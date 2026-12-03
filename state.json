@@ -537,13 +537,15 @@
             7331926085,
             7338030967,
             7352396136,
-            7355969008
+            7355969008,
+            7369985035,
+            7372235929
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/6#issuecomment-7369985035",
-          "lastProcessedAt": "2026-12-03T06:34:21Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/6#issuecomment-7373227843",
+          "lastProcessedAt": "2026-12-03T09:08:15Z",
           "lastDecision": "insufficient"
         },
         "pr:5": {
@@ -579,10 +581,15 @@
         "issue:11": {
           "bodyHash": "19c828cfb3d1241bb3d0c0de869a02c1af3c62c93ca07270e441d3c00e470abd",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7372591649
+          ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/issues/11#issuecomment-7373149186",
+          "lastProcessedAt": "2026-12-03T09:05:00Z",
+          "lastDecision": "insufficient"
         },
         "issue:12": {
           "bodyHash": "78ab95acffdcdc4ad9148788b451fabb3fc1037186a65c3aff169a2a7178c4c4",
@@ -600,10 +607,15 @@
         "issue:10": {
           "bodyHash": "1aa4c5604dfd48c87fedfad544deafbf4136327552cfd00efa947b05f0b2f6d7",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7372590348
+          ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/issues/10#issuecomment-7373217044",
+          "lastProcessedAt": "2026-12-03T09:07:48Z",
+          "lastDecision": "insufficient"
         },
         "issue:9": {
           "bodyHash": "b4b74b506bdc95b0cdd529b358e5abf450f5a8040946d3e5f6cbbe227e869f63",
