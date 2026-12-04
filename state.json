@@ -446,11 +446,16 @@
           "seenReviewCommentIds": []
         },
         "pr:4": {
-          "bodyHash": null,
-          "headSha": null,
-          "seenCommentIds": [],
+          "bodyHash": "4c2a76b8e0dbe4e1b261991bf6191c18a875076f5fb1fe90db0a4b0b12ecee03",
+          "headSha": "9cdcd63bdc8be2afde236e2584161968f9867889",
+          "seenCommentIds": [
+            7420420301
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastReplyUrl": "https://github.com/chronoschou/margod/pull/4#issuecomment-7422723956",
+          "lastProcessedAt": "2026-12-04T20:01:47Z",
+          "lastDecision": "insufficient"
         }
       },
       "health": {
@@ -616,26 +621,32 @@
           "bodyHash": "19c828cfb3d1241bb3d0c0de869a02c1af3c62c93ca07270e441d3c00e470abd",
           "headSha": null,
           "seenCommentIds": [
-            7372591649
+            7372591649,
+            7373149186,
+            7420165041,
+            7420646717
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/issues/11#issuecomment-7373149186",
-          "lastProcessedAt": "2026-12-03T09:05:00Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/issues/11#issuecomment-7422890109",
+          "lastProcessedAt": "2026-12-04T20:08:49Z",
           "lastDecision": "insufficient"
         },
         "issue:12": {
           "bodyHash": "78ab95acffdcdc4ad9148788b451fabb3fc1037186a65c3aff169a2a7178c4c4",
           "headSha": null,
           "seenCommentIds": [
-            7372592865
+            7372592865,
+            7373033440,
+            7420385705,
+            7420647481
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/issues/12#issuecomment-7373033440",
-          "lastProcessedAt": "2026-12-03T09:00:05Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/issues/12#issuecomment-7422812959",
+          "lastProcessedAt": "2026-12-04T20:05:29Z",
           "lastDecision": "insufficient"
         },
         "issue:10": {
