@@ -43,13 +43,15 @@
             7369061393,
             7369376694,
             7420198632,
-            7420434518
+            7420434518,
+            7420556656,
+            7420793138
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/23#issuecomment-7420556656",
-          "lastProcessedAt": "2026-12-04T18:32:09Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/23#issuecomment-7422008568",
+          "lastProcessedAt": "2026-12-04T19:31:38Z",
           "lastDecision": "insufficient"
         },
         "pr:5": {
@@ -357,11 +359,16 @@
           "seenReviewCommentIds": []
         },
         "pr:28": {
-          "bodyHash": null,
-          "headSha": null,
+          "bodyHash": "e20b456b91e8c5e291e05137ba9e5f3dec11d8b08ddf85a417c0678d4e13de3a",
+          "headSha": "1ca7ce5083f0b09f0f81d49f5c2863cfaf689367",
           "seenCommentIds": [],
-          "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewIds": [
+            6194318569
+          ],
+          "seenReviewCommentIds": [],
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/28#issuecomment-7422013220",
+          "lastProcessedAt": "2026-12-04T19:31:49Z",
+          "lastDecision": "insufficient"
         }
       },
       "health": {
@@ -381,8 +388,8 @@
     "chronoschou/margod": {
       "items": {
         "pr:2": {
-          "bodyHash": "db968256b234ca7507ef56440af497f6f2b2ae065b79073388774bd7bc4369a6",
-          "headSha": "51ca75436caf939be263e01e1cdc3cb35ebd9252",
+          "bodyHash": "136fe92b6c2abfbeba2df23561a8916b1a12da96b55d22d52e870867e6452de5",
+          "headSha": "585e5bdb43ed63a6464acb0d38b7648c0daeb4e8",
           "seenCommentIds": [
             7180538827,
             7189575504,
@@ -407,13 +414,16 @@
             7372664230,
             7372904656,
             7397678085,
-            7397702325
+            7397702325,
+            7397938423,
+            7420408954,
+            7420829085
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/margod/pull/2#issuecomment-7397938423",
-          "lastProcessedAt": "2026-12-04T01:31:55Z",
+          "lastReplyUrl": "https://github.com/chronoschou/margod/pull/2#issuecomment-7422019210",
+          "lastProcessedAt": "2026-12-04T19:32:03Z",
           "lastDecision": "insufficient"
         },
         "pr:1": {
