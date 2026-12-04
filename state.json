@@ -521,13 +521,16 @@
             7355971473,
             7355981853,
             7367771623,
-            7372226764
+            7372226764,
+            7373829177,
+            7420387052,
+            7420644185
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/13#issuecomment-7373829177",
-          "lastProcessedAt": "2026-12-03T09:32:45Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/13#issuecomment-7424140725",
+          "lastProcessedAt": "2026-12-04T21:02:05Z",
           "lastDecision": "insufficient"
         },
         "pr:8": {
@@ -541,13 +544,16 @@
             7352397486,
             7355970717,
             7369961843,
-            7372239222
+            7372239222,
+            7372413434,
+            7420167478,
+            7420643497
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/8#issuecomment-7372413434",
-          "lastProcessedAt": "2026-12-03T08:32:42Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/8#issuecomment-7424148669",
+          "lastProcessedAt": "2026-12-04T21:02:27Z",
           "lastDecision": "insufficient"
         },
         "pr:7": {
@@ -561,13 +567,16 @@
             7352396772,
             7355969869,
             7369976738,
-            7372238923
+            7372238923,
+            7372422653,
+            7420165663,
+            7420642886
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
-          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/7#issuecomment-7372422653",
-          "lastProcessedAt": "2026-12-03T08:33:07Z",
+          "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/7#issuecomment-7424156575",
+          "lastProcessedAt": "2026-12-04T21:02:49Z",
           "lastDecision": "insufficient"
         },
         "pr:6": {
