@@ -85,6 +85,57 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(summary["state"], "success")
         self.assertEqual(summary["ignored"], ["Vercel"])
 
+    def test_build_diff_marks_truncation(self):
+        files = [
+            {
+                "filename": f"{name}.ts",
+                "status": "modified",
+                "additions": 1,
+                "deletions": 0,
+                "patch": name * 12_000,
+            }
+            for name in ("a", "b", "c", "d")
+        ]
+        diff, paths, truncated = monitor.build_diff(files)
+        self.assertTrue(truncated)
+        self.assertIn("其餘變更已省略", diff)
+        self.assertEqual(paths, ["a.ts", "b.ts", "c.ts", "d.ts"])
+
+    def test_truncated_pr_suppresses_public_evidence_request(self):
+        verdict = {
+            "decision": "insufficient",
+            "internalReviewIncomplete": False,
+            "requestedEvidence": ["請提供完整 diff"],
+        }
+        should_post, _ = monitor.should_post_insufficient_reply(
+            verdict,
+            {"reviewCoverage": {"diffTruncated": True}},
+            {},
+        )
+        self.assertFalse(should_post)
+
+    def test_duplicate_insufficient_request_is_suppressed(self):
+        verdict = {
+            "decision": "insufficient",
+            "internalReviewIncomplete": False,
+            "requestedEvidence": ["CI log"],
+        }
+        first, request_hash = monitor.should_post_insufficient_reply(
+            verdict,
+            {"reviewCoverage": {"diffTruncated": False}},
+            {},
+        )
+        second, _ = monitor.should_post_insufficient_reply(
+            verdict,
+            {"reviewCoverage": {"diffTruncated": False}},
+            {
+                "lastDecision": "insufficient",
+                "lastEvidenceRequestHash": request_hash,
+            },
+        )
+        self.assertTrue(first)
+        self.assertFalse(second)
+
     def test_mergeable_requires_successful_ci(self):
         verdict = {"decision": "mergeable", "reply": "可以"}
         pull = {
