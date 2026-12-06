@@ -1045,12 +1045,19 @@
           "seenCommentIds": [],
           "seenReviewIds": [],
           "seenReviewCommentIds": []
+        },
+        "pr:47": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
         }
       },
       "health": {
         "ok": true,
         "httpStatus": 200,
-        "commitSha": "efd16b2cd9ab",
+        "commitSha": "46794bb66d42",
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
