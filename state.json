@@ -509,14 +509,17 @@
             7372234938,
             7373820626,
             7420166345,
-            7420644874
+            7420644874,
+            7423621987,
+            7447480628
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/14#issuecomment-7423621987",
-          "lastProcessedAt": "2026-12-04T20:39:08Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-06T00:07:23Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-06T00:07:23Z"
         },
         "pr:13": {
           "bodyHash": "31334e79bc862d84d94cbd4ac2fc8718abc4e6f06641e46e5f9f80a739a4b659",
@@ -686,14 +689,17 @@
             7372590348,
             7373217044,
             7420164431,
-            7420646193
+            7420646193,
+            7423528787,
+            7447481177
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/agent-z/issues/10#issuecomment-7423528787",
-          "lastProcessedAt": "2026-12-04T20:35:26Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-06T00:04:25Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-06T00:04:25Z"
         },
         "issue:9": {
           "bodyHash": "b4b74b506bdc95b0cdd529b358e5abf450f5a8040946d3e5f6cbbe227e869f63",
@@ -702,14 +708,17 @@
             7372594289,
             7372972208,
             7420385084,
-            7420645533
+            7420645533,
+            7423611174,
+            7447480879
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/agent-z/issues/9#issuecomment-7423611174",
-          "lastProcessedAt": "2026-12-04T20:38:42Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-06T00:07:04Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-06T00:07:04Z"
         },
         "pr:3": {
           "bodyHash": "69329b155decf891ca90ea716fd4833296c92e735651c9af8b001560c1e56e2f",
