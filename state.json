@@ -1031,6 +1031,13 @@
           "seenCommentIds": [],
           "seenReviewIds": [],
           "seenReviewCommentIds": []
+        },
+        "pr:45": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
         }
       },
       "health": {
