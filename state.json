@@ -614,14 +614,17 @@
             7372235929,
             7373227843,
             7420386361,
-            7420642238
+            7420642238,
+            7424815404,
+            7447479543
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/6#issuecomment-7424815404",
-          "lastProcessedAt": "2026-12-04T21:32:32Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-06T01:02:12Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-06T01:02:12Z"
         },
         "pr:5": {
           "bodyHash": "94b9e00fb29b71f1acab4b39a98fc35f11bb70d5a492a6335893c16d21cd5624",
@@ -773,14 +776,17 @@
             7338168638,
             7368146889,
             7370574092,
-            7420164031
+            7420164031,
+            7424873823,
+            7447394914
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/Zenisis/issues/37#issuecomment-7424873823",
-          "lastProcessedAt": "2026-12-04T21:35:14Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-06T01:04:23Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-06T01:04:23Z"
         },
         "pr:17": {
           "bodyHash": "bcd3cd73f9ca4977bb7fd1fc19db642e1947e70de9dc55566bca3acecef95c25",
@@ -1030,7 +1036,7 @@
       "health": {
         "ok": true,
         "httpStatus": 200,
-        "commitSha": "bf7e455e32cb",
+        "commitSha": "efd16b2cd9ab",
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
