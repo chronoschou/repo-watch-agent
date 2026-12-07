@@ -985,13 +985,16 @@
             7420146172,
             7426061129,
             7433336349,
-            7447304780
+            7447304780,
+            7469436664,
+            7469523741
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "lastReplyUrl": "https://github.com/chronoschou/Zenisis/pull/38#issuecomment-7469436664",
-          "lastProcessedAt": "2026-12-07T02:02:27Z",
-          "lastDecision": "needs_changes"
+          "lastProcessedAt": "2026-12-07T02:26:23Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-07T02:26:23Z"
         },
         "pr:41": {
           "bodyHash": null,
