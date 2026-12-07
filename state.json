@@ -105,14 +105,17 @@
             7368308782,
             7420134152,
             7420545065,
-            7420797662
+            7420797662,
+            7421282323,
+            7475539280
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/7#issuecomment-7421282323",
-          "lastProcessedAt": "2026-12-04T19:01:45Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-07T08:31:50Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-07T08:31:50Z"
         },
         "pr:6": {
           "bodyHash": "6332606584f195097b804a0155c98e85253887ea0d5c45ea3677b12989a92163",
@@ -370,14 +373,17 @@
         "pr:28": {
           "bodyHash": "e20b456b91e8c5e291e05137ba9e5f3dec11d8b08ddf85a417c0678d4e13de3a",
           "headSha": "1ca7ce5083f0b09f0f81d49f5c2863cfaf689367",
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7422013220,
+            7475542588
+          ],
           "seenReviewIds": [
             6194318569
           ],
           "seenReviewCommentIds": [],
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/28#issuecomment-7422013220",
-          "lastProcessedAt": "2026-12-04T19:31:49Z",
-          "lastDecision": "insufficient"
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/28#issuecomment-7476349615",
+          "lastProcessedAt": "2026-12-07T08:31:39Z",
+          "lastDecision": "needs_changes"
         }
       },
       "health": {
@@ -441,11 +447,15 @@
           "seenCommentIds": [
             7133168916,
             7133260853,
-            7180538477
+            7180538477,
+            7475580815
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastInternalReviewIncompleteAt": "2026-12-07T08:32:04Z",
+          "lastProcessedAt": "2026-12-07T08:32:04Z",
+          "lastDecision": "insufficient"
         },
         "pr:3": {
           "bodyHash": null,
