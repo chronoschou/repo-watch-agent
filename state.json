@@ -377,17 +377,19 @@
             7422013220,
             7475542588,
             7476349615,
-            7476428296
+            7476428296,
+            7486156705
           ],
           "seenReviewIds": [
             6194318569
           ],
           "seenReviewCommentIds": [],
           "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/28#issuecomment-7476349615",
-          "lastProcessedAt": "2026-12-07T09:01:37Z",
-          "lastDecision": "mergeable",
+          "lastProcessedAt": "2026-12-07T15:31:40Z",
+          "lastDecision": "insufficient",
           "lastLineApprovalId": "e5b3522c68a64c7b9f67a77e4f58348b",
-          "lastAlertChannel": "line"
+          "lastAlertChannel": "line",
+          "lastInternalReviewIncompleteAt": "2026-12-07T15:31:40Z"
         }
       },
       "health": {
