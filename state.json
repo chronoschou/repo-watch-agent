@@ -1024,7 +1024,7 @@
           "baselineAt": "2026-12-01T08:37:57Z"
         },
         "pr:38": {
-          "bodyHash": "46efe9d944964a27528d1f9f30ef33ba401e2a71607c61360e84e4a5a417da7c",
+          "bodyHash": "8f15d391aefb1aa301cf40571278dd82c101f24f138303e9ed0f1265bad13551",
           "headSha": "2a3bd1bbd5e8da7646796dc9095312523e388827",
           "seenCommentIds": [
             7337020029,
@@ -1053,9 +1053,9 @@
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "lastReplyUrl": "https://github.com/chronoschou/Zenisis/pull/38#issuecomment-7477771550",
-          "lastProcessedAt": "2026-12-07T17:33:13Z",
+          "lastProcessedAt": "2026-12-07T18:03:08Z",
           "lastDecision": "insufficient",
-          "lastInternalReviewIncompleteAt": "2026-12-07T17:33:13Z"
+          "lastInternalReviewIncompleteAt": "2026-12-07T18:03:08Z"
         },
         "pr:41": {
           "bodyHash": null,
