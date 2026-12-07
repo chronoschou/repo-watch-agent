@@ -372,18 +372,22 @@
         },
         "pr:28": {
           "bodyHash": "e20b456b91e8c5e291e05137ba9e5f3dec11d8b08ddf85a417c0678d4e13de3a",
-          "headSha": "1ca7ce5083f0b09f0f81d49f5c2863cfaf689367",
+          "headSha": "ea501034595a4cfd0c0efe628bbbc781a7260a24",
           "seenCommentIds": [
             7422013220,
-            7475542588
+            7475542588,
+            7476349615,
+            7476428296
           ],
           "seenReviewIds": [
             6194318569
           ],
           "seenReviewCommentIds": [],
           "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/28#issuecomment-7476349615",
-          "lastProcessedAt": "2026-12-07T08:31:39Z",
-          "lastDecision": "needs_changes"
+          "lastProcessedAt": "2026-12-07T09:01:37Z",
+          "lastDecision": "mergeable",
+          "lastLineApprovalId": "e5b3522c68a64c7b9f67a77e4f58348b",
+          "lastAlertChannel": "line"
         }
       },
       "health": {
@@ -432,14 +436,17 @@
             7397702325,
             7397938423,
             7420408954,
-            7420829085
+            7420829085,
+            7422019210,
+            7475563394
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/margod/pull/2#issuecomment-7422019210",
-          "lastProcessedAt": "2026-12-04T19:32:03Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-07T09:02:03Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-07T09:02:03Z"
         },
         "pr:1": {
           "bodyHash": "c5c0fdba0ddeada512c94e344468ae516f20d8a3c4b4ab17082facff92638160",
@@ -468,13 +475,16 @@
           "bodyHash": "4c2a76b8e0dbe4e1b261991bf6191c18a875076f5fb1fe90db0a4b0b12ecee03",
           "headSha": "9cdcd63bdc8be2afde236e2584161968f9867889",
           "seenCommentIds": [
-            7420420301
+            7420420301,
+            7422723956,
+            7475570683
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "lastReplyUrl": "https://github.com/chronoschou/margod/pull/4#issuecomment-7422723956",
-          "lastProcessedAt": "2026-12-04T20:01:47Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-07T09:01:53Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-07T09:01:53Z"
         }
       },
       "health": {
@@ -769,6 +779,13 @@
           "seenReviewCommentIds": []
         },
         "pr:16": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:17": {
           "bodyHash": null,
           "headSha": null,
           "seenCommentIds": [],
