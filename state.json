@@ -967,7 +967,7 @@
         },
         "pr:38": {
           "bodyHash": "9a86b79e49410e72b24877c449ffe9686534f0530293b840aa7718b44ab50274",
-          "headSha": "2c36cd30ead227d783d4de7041ada6969e89ebd6",
+          "headSha": "19d6c44d6e5d6f086382fa14cc4f6bf233634429",
           "seenCommentIds": [
             7337020029,
             7337020702,
@@ -982,13 +982,16 @@
             7420143775,
             7420144671,
             7420145465,
-            7420146172
+            7420146172,
+            7426061129,
+            7433336349,
+            7447304780
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/pull/38#issuecomment-7426061129",
-          "lastProcessedAt": "2026-12-04T22:32:43Z",
-          "lastDecision": "insufficient"
+          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/pull/38#issuecomment-7469436664",
+          "lastProcessedAt": "2026-12-07T02:02:27Z",
+          "lastDecision": "needs_changes"
         },
         "pr:41": {
           "bodyHash": null,
