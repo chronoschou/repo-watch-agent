@@ -22,7 +22,7 @@
         },
         "pr:23": {
           "bodyHash": "96a10600de91973750df3bed78bed420212c6ee4940e208a33a63d4abd2cfc40",
-          "headSha": "953e8d5d0d2aac6eb7c4b165c2a74edf063b78a3",
+          "headSha": "77032fe62abf42310e5050917654d24a0c1f4a7c",
           "seenCommentIds": [
             7298428996,
             7331764170,
@@ -53,9 +53,9 @@
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/23#issuecomment-7422008568",
-          "lastProcessedAt": "2026-12-07T08:01:50Z",
+          "lastProcessedAt": "2026-12-08T15:07:36Z",
           "lastDecision": "insufficient",
-          "lastInternalReviewIncompleteAt": "2026-12-07T08:01:50Z"
+          "lastInternalReviewIncompleteAt": "2026-12-08T15:07:36Z"
         },
         "pr:5": {
           "bodyHash": "4c47ae2cf8a8733f9069b899fa4371a863c5b927d4cf1cdad12aadfed6f624ef",
@@ -119,7 +119,7 @@
         },
         "pr:6": {
           "bodyHash": "6332606584f195097b804a0155c98e85253887ea0d5c45ea3677b12989a92163",
-          "headSha": "031524e1b97a7f3abe0f40727a1c715f85089608",
+          "headSha": "26c6665b2a13b12176ef79c3532704701a740241",
           "seenCommentIds": [
             7216486142,
             7298407127,
@@ -155,9 +155,9 @@
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/6#issuecomment-7421293030",
-          "lastProcessedAt": "2026-12-07T08:02:07Z",
+          "lastProcessedAt": "2026-12-08T15:07:54Z",
           "lastDecision": "insufficient",
-          "lastInternalReviewIncompleteAt": "2026-12-07T08:02:07Z"
+          "lastInternalReviewIncompleteAt": "2026-12-08T15:07:54Z"
         },
         "pr:4": {
           "bodyHash": "9766965fb8120a88b2249b88d127c3c6c95d388fc2a851e3574291963fc7ff62",
@@ -430,10 +430,11 @@
       "health": {
         "ok": true,
         "httpStatus": 200,
-        "commitSha": "8f9d708f0eb48bdc5308cfdfd02004a584423301",
+        "commitSha": "2209f574660a49de549287bbd58d2de60cbc4154",
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
+        48089108785,
         48087662332,
         48087400060,
         48087272973,
@@ -448,8 +449,8 @@
     "chronoschou/margod": {
       "items": {
         "pr:2": {
-          "bodyHash": "136fe92b6c2abfbeba2df23561a8916b1a12da96b55d22d52e870867e6452de5",
-          "headSha": "585e5bdb43ed63a6464acb0d38b7648c0daeb4e8",
+          "bodyHash": "c25f6c9caef4d03ae7febea3ee00a5e57b2a757f401d73b2d8582b06d238d542",
+          "headSha": "d47bc1d176c03bd01978bec0f12eec382f1bca90",
           "seenCommentIds": [
             7180538827,
             7189575504,
@@ -479,15 +480,19 @@
             7420408954,
             7420829085,
             7422019210,
-            7475563394
+            7475563394,
+            7520299035,
+            7521198140
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/margod/pull/2#issuecomment-7422019210",
-          "lastProcessedAt": "2026-12-07T09:02:03Z",
+          "lastProcessedAt": "2026-12-08T15:08:11Z",
           "lastDecision": "insufficient",
-          "lastInternalReviewIncompleteAt": "2026-12-07T09:02:03Z"
+          "lastInternalReviewIncompleteAt": "2026-12-08T15:08:11Z",
+          "lastReviewNeededSha": "d47bc1d176c03bd01978bec0f12eec382f1bca90",
+          "lastAlertChannel": "line-review-needed"
         },
         "pr:1": {
           "bodyHash": "c5c0fdba0ddeada512c94e344468ae516f20d8a3c4b4ab17082facff92638160",
