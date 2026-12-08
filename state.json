@@ -378,7 +378,9 @@
             7475542588,
             7476349615,
             7476428296,
-            7486156705
+            7486156705,
+            7521264069,
+            7524252496
           ],
           "seenReviewIds": [
             6194318569,
@@ -386,9 +388,9 @@
           ],
           "seenReviewCommentIds": [],
           "lastReplyUrl": "https://github.com/chronoschou/fymb/pull/28#issuecomment-7476349615",
-          "lastProcessedAt": "2026-12-07T17:02:02Z",
+          "lastProcessedAt": "2026-12-08T17:02:00Z",
           "lastDecision": "mergeable",
-          "lastLineApprovalId": "6ab09dda3d2d4bf8b5c4732830c90f38",
+          "lastLineApprovalId": "f79f1a6b7d4143e18e5ee773a98c8314",
           "lastAlertChannel": "line"
         },
         "pr:29": {
@@ -873,15 +875,19 @@
             7480680768,
             7489572830,
             7489680437,
-            7489777336
+            7489777336,
+            7490507878,
+            7520713563,
+            7524166463
           ],
           "seenReviewIds": [
             6217466837
           ],
           "seenReviewCommentIds": [],
           "lastReplyUrl": "https://github.com/chronoschou/agent-z/pull/15#issuecomment-7490507878",
-          "lastProcessedAt": "2026-12-07T17:32:26Z",
-          "lastDecision": "needs_changes"
+          "lastProcessedAt": "2026-12-08T17:02:47Z",
+          "lastDecision": "needs_changes",
+          "lastNeedsChangesHash": "2f630f26b6ffd334f97cda1ea5d7de82fb51c4f6ce11f512354ce899f75e2918"
         },
         "pr:16": {
           "bodyHash": "3b22373f11a1797750e01abb6a0f2325a57e1c37c4e0f53499fcda248ce2936f",
