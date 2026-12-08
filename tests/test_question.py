@@ -20,11 +20,20 @@ class QuestionTests(unittest.TestCase):
                     "question": "FYM 現在跑哪一版？",
                     "product": "fymb",
                     "history": [{"role": "user", "text": "前一題", "at": "now"}],
+                    "agentState": {
+                        "product": "fymb",
+                        "focus": {
+                            "kind": "pull_request",
+                            "reference": "pull_request:#32",
+                            "title": "修正錯誤分類",
+                        },
+                    },
                 }
             )
         )
         self.assertEqual(payload["product"], "fymb")
         self.assertEqual(len(payload["history"]), 1)
+        self.assertEqual(payload["agentState"]["focus"]["reference"], "pull_request:#32")
 
     def test_select_product_supports_explicit_and_alias_questions(self):
         self.assertEqual(question.select_product("anything", "zenisis"), "zenisis")
@@ -39,7 +48,7 @@ class QuestionTests(unittest.TestCase):
         )
 
     def test_normalize_answer_requires_grounded_source_for_answered(self):
-        status, answer = question.normalize_answer(
+        status, answer, next_step, waiting_on = question.normalize_answer(
             {
                 "status": "answered",
                 "answer": "沒有來源的結論",
@@ -49,19 +58,104 @@ class QuestionTests(unittest.TestCase):
         )
         self.assertEqual(status, "insufficient")
         self.assertNotIn("沒有來源的結論", answer)
+        self.assertEqual(next_step, "")
+        self.assertEqual(waiting_on, "")
 
     def test_normalize_answer_appends_validated_sources(self):
         sha = "a" * 40
-        status, answer = question.normalize_answer(
+        status, answer, next_step, waiting_on = question.normalize_answer(
             {
                 "status": "answered",
                 "answer": "正式站正常。",
+                "nextStep": "繼續觀察下一個部署",
+                "waitingOn": "CI 完成",
                 "sources": [{"reference": f"commit:{sha}"}],
             },
             {f"commit:{sha}"},
         )
         self.assertEqual(status, "answered")
         self.assertIn(f"commit:{sha}", answer)
+        self.assertEqual(next_step, "繼續觀察下一個部署")
+        self.assertEqual(waiting_on, "CI 完成")
+
+    def test_target_uses_explicit_number_then_previous_focus(self):
+        state = {
+            "product": "zenisis",
+            "focus": {
+                "kind": "pull_request",
+                "reference": "pull_request:#38",
+                "title": "QA fixes",
+            },
+        }
+        self.assertEqual(
+            question.selected_target_number("Zenisis PR 55 進度？", state, "zenisis"),
+            55,
+        )
+        self.assertEqual(
+            question.selected_target_number("現在進度？", state, "zenisis"),
+            38,
+        )
+        self.assertIsNone(
+            question.selected_target_number("現在進度？", state, "fymb"),
+        )
+        self.assertIsNone(
+            question.selected_target_number("最近改了什麼？", state, "zenisis"),
+        )
+
+    def test_changes_since_last_check_reports_only_real_changes(self):
+        previous = {
+            "snapshot": {
+                "headSha": "a" * 40,
+                "healthCommitSha": "b" * 40,
+                "items": [
+                    {
+                        "kind": "pull_request",
+                        "number": 38,
+                        "state": "open",
+                        "updatedAt": "2026-12-08T10:00:00Z",
+                    }
+                ],
+            }
+        }
+        current = {
+            "headSha": "c" * 40,
+            "healthCommitSha": "b" * 40,
+            "items": [
+                {
+                    "kind": "pull_request",
+                    "number": 38,
+                    "state": "closed",
+                    "updatedAt": "2026-12-08T11:00:00Z",
+                }
+            ],
+        }
+        delta = question.changes_since_last_check(previous, current)
+        self.assertFalse(delta["firstCheck"])
+        self.assertTrue(any("HEAD changed" in item for item in delta["changes"]))
+        self.assertTrue(any("#38 changed" in item for item in delta["changes"]))
+
+    def test_next_agent_state_keeps_active_pr_focus(self):
+        state = question.next_agent_state(
+            "zenisis",
+            "進度？",
+            "PR #38 已合併。",
+            "觀察正式部署",
+            "",
+            {},
+            {
+                "targetedItem": {
+                    "kind": "pull_request",
+                    "number": 38,
+                    "title": "QA fixes",
+                    "headSha": "a" * 40,
+                },
+                "health": {"ok": True, "commitSha": "b" * 40},
+                "recentCommits": [],
+                "recentItems": [],
+            },
+        )
+        self.assertEqual(state["focus"]["reference"], "pull_request:#38")
+        self.assertEqual(state["nextStep"], "觀察正式部署")
 
 
 if __name__ == "__main__":

@@ -28,10 +28,13 @@ The same LINE channel accepts owner-only product questions. Examples:
 ```
 
 The worker acknowledges immediately, dispatches `line_question` to GitHub
-Actions, retrieves health, recent commits, Issues/PRs, documents and targeted
-code-search evidence, then pushes a grounded answer back to LINE. Conversation
-state lasts seven days in Cloudflare KV. Free-form LINE messages cannot merge,
-deploy, change production data, or authorize payments.
+Actions, retrieves health, recent commits, Issues/PRs, workflows, documents and
+targeted code-search evidence, then pushes a grounded answer back to LINE.
+Conversation history lasts seven days; the current product, open PR/Issue focus,
+last verified snapshot, next step and blocker last 90 days in Cloudflare KV.
+Follow-up questions such as `進度？` compare the current state with that last
+snapshot instead of starting over. Free-form LINE messages cannot merge, deploy,
+change production data, or authorize payments.
 
 ## Safety boundaries
 

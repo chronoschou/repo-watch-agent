@@ -3,6 +3,7 @@ import { expect, it } from "vite-plus/test";
 import {
 	confirmationMessages,
 	parseLineText,
+	sanitizeAgentState,
 	verifyLineSignature,
 	verifyMonitorSignature,
 } from "../src/index.ts";
@@ -49,6 +50,38 @@ it("parses product commands and free-form questions", () => {
 		question: "Zenisis 最近改了什麼？",
 	});
 	expect(parseLineText("/help")).toEqual({ kind: "help" });
+});
+
+it("persists only a bounded, allowlisted agent state", () => {
+	expect(
+		sanitizeAgentState({
+			product: "zenisis",
+			focus: {
+				kind: "pull_request",
+				reference: "pull_request:#38",
+				title: "QA fixes",
+			},
+			summary: "PR 已合併，等待部署",
+			nextStep: "確認 production health",
+			waitingOn: "deploy",
+			updatedAt: "2026-12-09T00:00:00Z",
+			unexpected: "drop me",
+		}),
+	).toEqual({
+		product: "zenisis",
+		focus: {
+			kind: "pull_request",
+			reference: "pull_request:#38",
+			title: "QA fixes",
+		},
+		summary: "PR 已合併，等待部署",
+		nextStep: "確認 production health",
+		waitingOn: "deploy",
+		updatedAt: "2026-12-09T00:00:00Z",
+		snapshot: {},
+	});
+	expect(sanitizeAgentState({ product: "unknown" })?.product).toBe("");
+	expect(sanitizeAgentState("bad")).toBeNull();
 });
 
 it("approval card explains the change and includes the GitHub link", () => {

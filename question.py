@@ -37,6 +37,11 @@ QUESTION_SYSTEM_PROMPT = """\
 - 不得捏造版本、測試結果、Issue 狀態、程式行為或部署狀態。
 - 每個實質結論都要列出 packet 中存在的來源；沒有來源就回 insufficient。
 - 可以解釋產品現況、近期變更、Issue／PR 狀態、功能位置、風險與建議下一步。
+- packet 的 agentState 是你上次留下的工作狀態。使用者問「進度」、追問同一張 PR／Issue，
+  或只說「後續呢」時，先用目前資料和 changesSinceLastCheck 說明哪裡變了；沒有變化就明確說
+  沒有新進展，不要重貼整份歷史。
+- 若這是在追蹤既有工作，回答應包含「目前狀態、變了什麼、下一個阻塞或動作」；不要在缺少
+  新證據時假裝有進度。
 - 不得聲稱已合併、部署、修改資料、付款或執行任何操作。
 - 不得輸出或猜測 secret、token、密碼、付款資料或無關的內部對話。
 - 如果問題需要更多證據，明確說還缺什麼，不要泛稱「看 log」。
@@ -46,8 +51,10 @@ QUESTION_SYSTEM_PROMPT = """\
 {
   "status": "answered|insufficient",
   "answer": "繁體中文回答",
+  "nextStep": "最多一句可驗證的下一步；沒有就空字串",
+  "waitingOn": "目前等什麼；沒有就空字串",
   "sources": [
-    {"kind": "health|commit|issue|pull_request|doc|code", "reference": "packet 內的 reference"}
+    {"kind": "health|commit|issue|pull_request|workflow|doc|code", "reference": "packet 內的 reference"}
   ]
 }
 """
@@ -62,6 +69,7 @@ def parse_payload(raw: str) -> dict[str, Any]:
     question = str(value.get("question", "")).strip()
     product = str(value.get("product", "auto")).strip().lower()
     history = value.get("history")
+    agent_state = value.get("agentState")
     if not re.fullmatch(r"[0-9a-f]{32}", request_id):
         raise RuntimeError("invalid question request ID")
     if not question or len(question) > 2_000:
@@ -73,6 +81,7 @@ def parse_payload(raw: str) -> dict[str, Any]:
         "question": question,
         "product": product,
         "history": history[-6:],
+        "agentState": normalize_agent_state(agent_state),
     }
 
 
@@ -98,6 +107,182 @@ def code_terms(question: str) -> list[str]:
         }:
             terms.append(cleaned)
     return list(dict.fromkeys(terms))[:6]
+
+
+def normalize_agent_state(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    product = str(value.get("product") or "").strip().lower()
+    if product not in PRODUCTS:
+        product = ""
+    focus_raw = value.get("focus")
+    focus = None
+    if isinstance(focus_raw, dict):
+        kind = str(focus_raw.get("kind") or "").strip()
+        reference = monitor.truncate(str(focus_raw.get("reference") or ""), 160)
+        title = monitor.truncate(str(focus_raw.get("title") or ""), 300)
+        if kind in {"pull_request", "issue", "release", "task"} and reference:
+            focus = {"kind": kind, "reference": reference, "title": title}
+    snapshot = value.get("snapshot")
+    if not isinstance(snapshot, dict):
+        snapshot = {}
+    normalized = {
+        "product": product,
+        "focus": focus,
+        "summary": monitor.truncate(str(value.get("summary") or ""), 600),
+        "nextStep": monitor.truncate(str(value.get("nextStep") or ""), 300),
+        "waitingOn": monitor.truncate(str(value.get("waitingOn") or ""), 300),
+        "updatedAt": monitor.truncate(str(value.get("updatedAt") or ""), 80),
+        "snapshot": {
+            "headSha": monitor.truncate(str(snapshot.get("headSha") or ""), 80),
+            "healthCommitSha": monitor.truncate(
+                str(snapshot.get("healthCommitSha") or ""), 80
+            ),
+            "items": [
+                {
+                    "kind": str(item.get("kind") or "")[:30],
+                    "number": int(item.get("number") or 0),
+                    "state": str(item.get("state") or "")[:30],
+                    "updatedAt": str(item.get("updatedAt") or "")[:80],
+                }
+                for item in (snapshot.get("items") or [])[:16]
+                if isinstance(item, dict) and int(item.get("number") or 0) > 0
+            ],
+        },
+    }
+    if len(json.dumps(normalized, ensure_ascii=False)) > 8_000:
+        normalized["summary"] = monitor.truncate(normalized["summary"], 200)
+        normalized["snapshot"]["items"] = normalized["snapshot"]["items"][:8]
+    return normalized
+
+
+def target_number(question: str) -> int | None:
+    match = re.search(
+        r"(?:\bPR\b|\bpull\s+request\b|\bissue\b|#)\s*#?(\d{1,7})",
+        question,
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+    number = int(match.group(1))
+    return number if number > 0 else None
+
+
+def target_from_state(agent_state: dict[str, Any], product: str) -> int | None:
+    if agent_state.get("product") != product:
+        return None
+    focus = agent_state.get("focus")
+    if not isinstance(focus, dict) or focus.get("kind") not in {"pull_request", "issue"}:
+        return None
+    match = re.search(r"#(\d+)$", str(focus.get("reference") or ""))
+    return int(match.group(1)) if match else None
+
+
+def is_followup_question(question: str) -> bool:
+    return bool(
+        re.search(
+            r"進度|後續|現在呢|如何了|還缺什麼|跑到哪|怎麼了|接著|那(?:張|個)",
+            question,
+        )
+    )
+
+
+def selected_target_number(
+    question: str,
+    agent_state: dict[str, Any],
+    product: str,
+) -> int | None:
+    explicit = target_number(question)
+    if explicit:
+        return explicit
+    return (
+        target_from_state(agent_state, product)
+        if is_followup_question(question)
+        else None
+    )
+
+
+def latest_workflows(
+    github: monitor.GitHubAPI,
+    repo: str,
+    branch: str,
+) -> list[dict[str, Any]]:
+    try:
+        payload = github.get(
+            f"/repos/{repo}/actions/runs?branch={quote(branch)}&per_page=6"
+        )
+    except Exception:
+        return []
+    runs = []
+    for value in payload.get("workflow_runs", [])[:6]:
+        runs.append(
+            {
+                "id": value.get("id"),
+                "name": value.get("name"),
+                "event": value.get("event"),
+                "status": value.get("status"),
+                "conclusion": value.get("conclusion"),
+                "headSha": value.get("head_sha"),
+                "createdAt": value.get("created_at"),
+                "url": value.get("html_url"),
+            }
+        )
+    return runs
+
+
+def targeted_item_context(
+    github: monitor.GitHubAPI,
+    repo: str,
+    number: int,
+) -> dict[str, Any] | None:
+    item = github.get(f"/repos/{repo}/issues/{number}")
+    comments = github.get_all(f"/repos/{repo}/issues/{number}/comments")
+    is_pr = "pull_request" in item
+    result: dict[str, Any] = {
+        "number": number,
+        "kind": "pull_request" if is_pr else "issue",
+        "title": item.get("title"),
+        "state": item.get("state"),
+        "updatedAt": item.get("updated_at"),
+        "url": item.get("html_url"),
+        "body": monitor.truncate(str(item.get("body") or ""), 2_500),
+        "comments": [
+            {
+                "author": str((value.get("user") or {}).get("login") or ""),
+                "createdAt": value.get("created_at"),
+                "body": monitor.truncate(str(value.get("body") or ""), 1_000),
+            }
+            for value in comments[-8:]
+        ],
+    }
+    if is_pr:
+        pull = github.get(f"/repos/{repo}/pulls/{number}")
+        reviews = github.get_all(f"/repos/{repo}/pulls/{number}/reviews")
+        files = github.get_all(f"/repos/{repo}/pulls/{number}/files")
+        diff, paths, truncated = monitor.build_diff(files)
+        result.update(
+            {
+                "headSha": str((pull.get("head") or {}).get("sha") or ""),
+                "mergeable": pull.get("mergeable"),
+                "mergeStateStatus": pull.get("mergeable_state"),
+                "changedFiles": paths[:100],
+                "diff": diff,
+                "diffTruncated": truncated,
+                "reviews": [
+                    {
+                        "author": str((value.get("user") or {}).get("login") or ""),
+                        "state": value.get("state"),
+                        "submittedAt": value.get("submitted_at"),
+                        "body": monitor.truncate(str(value.get("body") or ""), 800),
+                    }
+                    for value in reviews[-8:]
+                ],
+                "ci": monitor.check_run_summary(
+                    github, repo, str((pull.get("head") or {}).get("sha") or "")
+                ),
+            }
+        )
+    return result
 
 
 def read_repo_file(
@@ -197,10 +382,101 @@ def search_code(
     return results
 
 
+def state_snapshot(
+    context: dict[str, Any],
+    targeted: dict[str, Any] | None,
+    health: dict[str, Any],
+) -> dict[str, Any]:
+    items = list(context.get("recentItems") or [])
+    if targeted and targeted.get("number"):
+        items.append(
+            {
+                "kind": targeted.get("kind"),
+                "number": targeted.get("number"),
+                "state": targeted.get("state"),
+                "updatedAt": targeted.get("updatedAt"),
+            }
+        )
+    deduped: dict[tuple[str, int], dict[str, Any]] = {}
+    for item in items:
+        try:
+            number = int(item.get("number") or 0)
+        except (TypeError, ValueError):
+            number = 0
+        if number <= 0:
+            continue
+        kind = str(item.get("kind") or "")
+        deduped[(kind, number)] = {
+            "kind": kind,
+            "number": number,
+            "state": str(item.get("state") or ""),
+            "updatedAt": str(item.get("updatedAt") or ""),
+        }
+    recent_commits = context.get("recentCommits") or []
+    current_head = (
+        str(targeted.get("headSha") or "")
+        if targeted and targeted.get("headSha")
+        else str((recent_commits[0] if recent_commits else {}).get("sha") or "")
+    )
+    return {
+        "headSha": current_head,
+        "healthCommitSha": str(health.get("commitSha") or ""),
+        "items": list(deduped.values())[:16],
+    }
+
+
+def changes_since_last_check(
+    previous: dict[str, Any],
+    current: dict[str, Any],
+) -> dict[str, Any]:
+    previous_snapshot = previous.get("snapshot")
+    if not isinstance(previous_snapshot, dict) or not previous_snapshot:
+        return {"firstCheck": True, "changes": []}
+    changes: list[str] = []
+    if (
+        previous_snapshot.get("headSha")
+        and current.get("headSha")
+        and previous_snapshot.get("headSha") != current.get("headSha")
+    ):
+        changes.append(
+            f"HEAD changed from {str(previous_snapshot['headSha'])[:12]} "
+            f"to {current['headSha'][:12]}"
+        )
+    if (
+        previous_snapshot.get("healthCommitSha")
+        and current.get("healthCommitSha")
+        and previous_snapshot.get("healthCommitSha") != current.get("healthCommitSha")
+    ):
+        changes.append(
+            f"production commit changed from {str(previous_snapshot['healthCommitSha'])[:12]} "
+            f"to {current['healthCommitSha'][:12]}"
+        )
+    old_items = {
+        (str(item.get("kind") or ""), int(item.get("number") or 0)): item
+        for item in (previous_snapshot.get("items") or [])
+        if isinstance(item, dict)
+    }
+    for item in current.get("items") or []:
+        key = (str(item.get("kind") or ""), int(item.get("number") or 0))
+        old = old_items.get(key)
+        if old is None:
+            changes.append(f"new open item {key[0]} #{key[1]}")
+        elif (
+            old.get("state") != item.get("state")
+            or old.get("updatedAt") != item.get("updatedAt")
+        ):
+            changes.append(
+                f"{key[0]} #{key[1]} changed from {old.get('state')} "
+                f"to {item.get('state')} at {item.get('updatedAt')}"
+            )
+    return {"firstCheck": False, "changes": changes[:12]}
+
+
 def build_packet(
     question: str,
     product: str,
     history: list[dict[str, Any]],
+    agent_state: dict[str, Any],
     repo_config: dict[str, Any],
     github: monitor.GitHubAPI,
 ) -> tuple[dict[str, Any], set[str]]:
@@ -238,6 +514,25 @@ def build_packet(
     for item in context["recentItems"]:
         prefix = "pull_request" if item["kind"] == "pull_request" else "issue"
         allowed.add(f"{prefix}:#{item['number']}")
+    workflows = latest_workflows(github, repo, branch)
+    for workflow in workflows:
+        if workflow.get("id"):
+            allowed.add(f"workflow:{workflow['id']}")
+    targeted = None
+    number = selected_target_number(question, agent_state, product)
+    if number:
+        try:
+            targeted = targeted_item_context(github, repo, number)
+        except Exception as exc:
+            targeted = {"error": monitor.truncate(str(exc), 300), "number": number}
+        if targeted:
+            kind = str(targeted.get("kind") or "")
+            if kind in {"pull_request", "issue"}:
+                allowed.add(f"{kind}:#{number}")
+            if targeted.get("headSha"):
+                allowed.add(f"commit:{targeted['headSha']}")
+            for path in targeted.get("changedFiles") or []:
+                allowed.add(f"code:{path}")
     code = search_code(github, repo, question)
     for item in code:
         if item.get("path"):
@@ -247,17 +542,30 @@ def build_packet(
         "repository": repo,
         "question": question,
         "conversation": history,
+        "agentState": agent_state,
+        "questionMode": "progress" if is_followup_question(question) else "answer",
         "health": health,
         "documentation": docs,
         "codeSearch": code,
+        "latestWorkflows": workflows,
+        "targetedItem": targeted,
         **context,
     }
+    packet["changesSinceLastCheck"] = changes_since_last_check(
+        agent_state,
+        state_snapshot(context, targeted, health),
+    )
     return packet, allowed
 
 
-def normalize_answer(value: dict[str, Any], allowed: set[str]) -> tuple[str, str]:
+def normalize_answer(
+    value: dict[str, Any],
+    allowed: set[str],
+) -> tuple[str, str, str, str]:
     status = str(value.get("status", "")).lower()
     answer = str(value.get("answer", "")).strip()
+    next_step = monitor.truncate(str(value.get("nextStep") or "").strip(), 300)
+    waiting_on = monitor.truncate(str(value.get("waitingOn") or "").strip(), 300)
     if status not in {"answered", "insufficient"} or not answer:
         raise ValueError("invalid answer schema")
     sources = []
@@ -272,10 +580,54 @@ def normalize_answer(value: dict[str, Any], allowed: set[str]) -> tuple[str, str
         answer = "目前沒有足以支撐結論的可驗證來源，這次先不下判斷。"
     if sources:
         answer += "\n\n參考來源：\n" + "\n".join(f"- {item}" for item in sources[:8])
-    return status, monitor.truncate(answer, 4_500)
+    return status, monitor.truncate(answer, 4_500), next_step, waiting_on
 
 
-def answer_question(payload: dict[str, Any], github: monitor.GitHubAPI) -> tuple[str, str]:
+def next_agent_state(
+    product: str,
+    question: str,
+    answer: str,
+    next_step: str,
+    waiting_on: str,
+    previous: dict[str, Any],
+    packet: dict[str, Any],
+) -> dict[str, Any]:
+    targeted = packet.get("targetedItem")
+    focus = None
+    if isinstance(targeted, dict) and targeted.get("number") and not targeted.get("error"):
+        kind = str(targeted.get("kind") or "")
+        if kind in {"pull_request", "issue"}:
+            focus = {
+                "kind": kind,
+                "reference": f"{kind}:#{int(targeted['number'])}",
+                "title": monitor.truncate(str(targeted.get("title") or ""), 300),
+            }
+    elif previous.get("product") == product and isinstance(previous.get("focus"), dict):
+        focus = previous["focus"]
+    summary = monitor.truncate(answer.split("\n\n參考來源：", 1)[0], 600)
+    snapshot = state_snapshot(
+        {
+            "recentCommits": packet.get("recentCommits") or [],
+            "recentItems": packet.get("recentItems") or [],
+        },
+        targeted if isinstance(targeted, dict) else None,
+        packet.get("health") if isinstance(packet.get("health"), dict) else {},
+    )
+    return {
+        "product": product,
+        "focus": focus,
+        "summary": summary,
+        "nextStep": next_step,
+        "waitingOn": waiting_on,
+        "updatedAt": monitor.iso_utc(),
+        "snapshot": snapshot,
+    }
+
+
+def answer_question(
+    payload: dict[str, Any],
+    github: monitor.GitHubAPI,
+) -> tuple[str, str, dict[str, Any]]:
     product = select_product(payload["question"], payload["product"])
     if product is None:
         return (
@@ -285,6 +637,7 @@ def answer_question(payload: dict[str, Any], github: monitor.GitHubAPI) -> tuple
             "/margod 最近改了什麼？\n"
             "/zenisis 這個 Issue 的狀態？\n"
             "/agent-z 哪些功能目前只能靜態審查？",
+            payload["agentState"],
         )
     _, repos = monitor.load_config()
     repo_config = next(
@@ -297,6 +650,7 @@ def answer_question(payload: dict[str, Any], github: monitor.GitHubAPI) -> tuple
         payload["question"],
         product,
         payload["history"],
+        payload["agentState"],
         repo_config,
         github,
     )
@@ -321,10 +675,25 @@ def answer_question(payload: dict[str, Any], github: monitor.GitHubAPI) -> tuple
         f"question_answered product={product} usage={json.dumps(result.get('usage', {}))}",
         flush=True,
     )
-    return normalize_answer(answer, allowed)
+    status, message, next_step, waiting_on = normalize_answer(answer, allowed)
+    state = next_agent_state(
+        product,
+        payload["question"],
+        message,
+        next_step,
+        waiting_on,
+        payload["agentState"],
+        packet,
+    )
+    return status, message, state
 
 
-def callback(request_id: str, status: str, message: str) -> None:
+def callback(
+    request_id: str,
+    status: str,
+    message: str,
+    agent_state: dict[str, Any],
+) -> None:
     notify_url = os.environ.get("LINE_APPROVAL_URL", "").strip()
     secret = os.environ.get("MONITOR_SHARED_SECRET", "")
     if not notify_url or not secret:
@@ -334,20 +703,26 @@ def callback(request_id: str, status: str, message: str) -> None:
     monitor.post_signed_json(
         url,
         secret,
-        {"requestId": request_id, "status": status, "message": message},
+        {
+            "requestId": request_id,
+            "status": status,
+            "message": message,
+            "agentState": agent_state,
+        },
     )
 
 
 def main() -> int:
     payload = parse_payload(os.environ.get("QUESTION_PAYLOAD", ""))
+    agent_state = payload["agentState"]
     try:
         github = monitor.GitHubAPI(os.environ.get("CROSS_REPO_TOKEN", ""))
-        status, message = answer_question(payload, github)
+        status, message, agent_state = answer_question(payload, github)
     except Exception as exc:
         print(f"question_failed: {exc}", flush=True)
         status = "error"
         message = "這次查詢沒有完成，沒有產生產品結論。請稍後再問一次。"
-    callback(payload["requestId"], status, message)
+    callback(payload["requestId"], status, message, agent_state)
     return 0 if status != "error" else 1
 
 

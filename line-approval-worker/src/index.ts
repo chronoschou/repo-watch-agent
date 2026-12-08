@@ -8,6 +8,8 @@ type Env = {
 	MONITOR_SHARED_SECRET: string;
 };
 
+type AgentState = Record<string, unknown>;
+
 type Approval = {
 	id: string;
 	kind: "merge_approval";
@@ -41,6 +43,7 @@ const decoder = new TextDecoder();
 const APPROVAL_TTL_SECONDS = 24 * 60 * 60;
 const QUESTION_TTL_SECONDS = 60 * 60;
 const CHAT_TTL_SECONDS = 7 * 24 * 60 * 60;
+const AGENT_STATE_TTL_SECONDS = 90 * 24 * 60 * 60;
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_QUESTION_CHARS = 2_000;
 
@@ -462,6 +465,64 @@ async function saveChatHistory(
 	);
 }
 
+async function loadAgentState(env: Env, userId: string): Promise<AgentState | null> {
+	const raw = await env.APPROVALS.get(`chat:${userId}:agent-state`);
+	if (!raw) return null;
+	try {
+		const parsed = JSON.parse(raw) as unknown;
+		return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+			? (parsed as AgentState)
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+export function sanitizeAgentState(value: unknown): AgentState | null {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+	const state = value as Record<string, unknown>;
+	const product =
+		typeof state.product === "string" && Object.hasOwn(PRODUCTS, state.product)
+			? state.product
+			: "";
+	const rawFocus =
+		state.focus && typeof state.focus === "object" && !Array.isArray(state.focus)
+			? (state.focus as Record<string, unknown>)
+			: null;
+	const focus =
+		rawFocus &&
+		["pull_request", "issue", "release", "task"].includes(String(rawFocus.kind)) &&
+		typeof rawFocus.reference === "string"
+			? {
+					kind: String(rawFocus.kind),
+					reference: rawFocus.reference.slice(0, 160),
+					title:
+						typeof rawFocus.title === "string"
+							? rawFocus.title.slice(0, 300)
+							: "",
+				}
+			: null;
+	const normalized: AgentState = {
+		product,
+		focus,
+		summary:
+			typeof state.summary === "string" ? state.summary.slice(0, 600) : "",
+		nextStep:
+			typeof state.nextStep === "string" ? state.nextStep.slice(0, 300) : "",
+		waitingOn:
+			typeof state.waitingOn === "string" ? state.waitingOn.slice(0, 300) : "",
+		updatedAt:
+			typeof state.updatedAt === "string" ? state.updatedAt.slice(0, 80) : "",
+		snapshot:
+			state.snapshot &&
+			typeof state.snapshot === "object" &&
+			!Array.isArray(state.snapshot)
+				? state.snapshot
+				: {},
+	};
+	return JSON.stringify(normalized).length <= 8_000 ? normalized : null;
+}
+
 async function handleLineText(
 	env: Env,
 	userId: string,
@@ -484,6 +545,8 @@ async function handleLineText(
 				"例如：",
 				"/margod 現在線上版本是什麼？",
 				"/fymb PR 25 改了什麼？",
+				"/zenisis 跟進 PR 38",
+				"之後可直接說「進度？」，會接著上次的產品與 PR／Issue。",
 				"回答會附 commit、Issue／PR 或程式來源；資料不足時會直接說不足。",
 			].join("\n"),
 		);
@@ -516,6 +579,7 @@ async function handleLineText(
 
 	const requestId = crypto.randomUUID().replaceAll("-", "");
 	const history = await loadChatHistory(env, userId);
+	const agentState = await loadAgentState(env, userId);
 	const now = new Date().toISOString();
 	history.push({ role: "user", text: parsed.question, at: now });
 	await saveChatHistory(env, userId, history);
@@ -536,6 +600,7 @@ async function handleLineText(
 			product,
 			question: parsed.question,
 			history: history.slice(-6),
+			agentState,
 		});
 		await replyLine(
 			env,
@@ -577,6 +642,14 @@ async function handleQuestionAnswer(request: Request, env: Env): Promise<Respons
 	if (!raw) return json({ ok: false, error: "question_not_found" }, 404);
 	const pending = JSON.parse(raw) as { userId?: string };
 	const userId = pending.userId || env.LINE_OWNER_USER_ID;
+	const agentState = sanitizeAgentState(value.agentState);
+	if (agentState) {
+		await env.APPROVALS.put(
+			`chat:${userId}:agent-state`,
+			JSON.stringify(agentState),
+			{ expirationTtl: AGENT_STATE_TTL_SECONDS },
+		);
+	}
 	await sendLinePush(env, {
 		type: "text",
 		text: message.slice(0, 5_000),
