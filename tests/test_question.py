@@ -47,6 +47,12 @@ class QuestionTests(unittest.TestCase):
             ["monitor.py", "Cloudflare"],
         )
 
+    def test_codegraph_is_only_requested_for_code_structure_questions(self):
+        self.assertFalse(question.needs_code_context("現在進度？"))
+        self.assertFalse(question.needs_code_context("正式站是哪個版本？"))
+        self.assertTrue(question.needs_code_context("這個錯誤是哪個函式造成的？"))
+        self.assertTrue(question.needs_code_context("safeFetch 在哪裡？"))
+
     def test_normalize_answer_requires_grounded_source_for_answered(self):
         status, answer, next_step, waiting_on = question.normalize_answer(
             {

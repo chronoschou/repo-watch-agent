@@ -30,10 +30,16 @@ ALIASES = {
     "genevis": "zenisis",
 }
 QUESTION_SYSTEM_PROMPT = """\
-你是只服務產品 owner 的產品管理 Agent。用繁體中文白話回答，先給結論，再給必要細節。
+你是只服務產品 owner 的產品管理 Agent。回答採 Ponytail lite 風格：
+- 第一句直接回答「可以／不行／目前狀態」。
+- 用最短可行說明；通常 3–6 個短段落或 bullets，不重述背景、不列已完成清單。
+- 優先講「問題 → 根因 → 最小下一步」；有更省事的做法時只補一句「更省的做法：…」。
+- 問進度時只報「目前狀態、變了什麼、阻塞、下一步」；沒有變化就說沒有新進展。
+- 除非必要，不貼長 log、完整 diff 或檔案內容。
 
 規則：
-- 只能依據使用者 packet 內的 health、commit、Issue／PR、文件與程式搜尋結果回答。
+- 只能依據使用者 packet 內的 health、commit、Issue／PR、文件、CodeGraph 與程式搜尋結果回答。
+- 程式結構問題優先依據 codeGraph；codeSearch 是 CodeGraph 不足時的 fallback。
 - 不得捏造版本、測試結果、Issue 狀態、程式行為或部署狀態。
 - 每個實質結論都要列出 packet 中存在的來源；沒有來源就回 insufficient。
 - 可以解釋產品現況、近期變更、Issue／PR 狀態、功能位置、風險與建議下一步。
@@ -45,7 +51,7 @@ QUESTION_SYSTEM_PROMPT = """\
 - 不得聲稱已合併、部署、修改資料、付款或執行任何操作。
 - 不得輸出或猜測 secret、token、密碼、付款資料或無關的內部對話。
 - 如果問題需要更多證據，明確說還缺什麼，不要泛稱「看 log」。
-- answer 控制在 1800 字內。
+- answer 控制在 1200 字內。
 
 只輸出 JSON：
 {
@@ -187,6 +193,17 @@ def is_followup_question(question: str) -> bool:
     )
 
 
+def needs_code_context(question: str) -> bool:
+    return bool(code_terms(question)) or bool(
+        re.search(
+            r"程式|程式碼|功能|實作|路徑|檔案|函式|方法|API|端點|錯誤|失敗|為什麼|"
+            r"code|file|function|route|bug|error",
+            question,
+            flags=re.IGNORECASE,
+        )
+    )
+
+
 def selected_target_number(
     question: str,
     agent_state: dict[str, Any],
@@ -245,12 +262,12 @@ def targeted_item_context(
         "state": item.get("state"),
         "updatedAt": item.get("updated_at"),
         "url": item.get("html_url"),
-        "body": monitor.truncate(str(item.get("body") or ""), 2_500),
+        "body": monitor.truncate(str(item.get("body") or ""), 1_500),
         "comments": [
             {
                 "author": str((value.get("user") or {}).get("login") or ""),
                 "createdAt": value.get("created_at"),
-                "body": monitor.truncate(str(value.get("body") or ""), 1_000),
+                "body": monitor.truncate(str(value.get("body") or ""), 500),
             }
             for value in comments[-8:]
         ],
@@ -260,6 +277,8 @@ def targeted_item_context(
         reviews = github.get_all(f"/repos/{repo}/pulls/{number}/reviews")
         files = github.get_all(f"/repos/{repo}/pulls/{number}/files")
         diff, paths, truncated = monitor.build_diff(files)
+        diff = monitor.truncate(diff, 8_000)
+        truncated = truncated or len(diff) >= 8_000
         result.update(
             {
                 "headSha": str((pull.get("head") or {}).get("sha") or ""),
@@ -273,7 +292,7 @@ def targeted_item_context(
                         "author": str((value.get("user") or {}).get("login") or ""),
                         "state": value.get("state"),
                         "submittedAt": value.get("submitted_at"),
-                        "body": monitor.truncate(str(value.get("body") or ""), 800),
+                        "body": monitor.truncate(str(value.get("body") or ""), 400),
                     }
                     for value in reviews[-8:]
                 ],
@@ -324,7 +343,7 @@ def recent_context(github: monitor.GitHubAPI, repo_config: dict[str, Any]) -> di
         recent_commits.append(
             {
                 "sha": value.get("sha"),
-                "message": monitor.truncate(str(commit.get("message") or ""), 500),
+                "message": monitor.truncate(str(commit.get("message") or ""), 240),
                 "date": (commit.get("committer") or {}).get("date"),
                 "url": value.get("html_url"),
             }
@@ -343,7 +362,7 @@ def recent_context(github: monitor.GitHubAPI, repo_config: dict[str, Any]) -> di
                 "state": value.get("state"),
                 "updatedAt": value.get("updated_at"),
                 "url": value.get("html_url"),
-                "body": monitor.truncate(str(value.get("body") or ""), 1_200),
+                "body": monitor.truncate(str(value.get("body") or ""), 400),
             }
         )
     return {"recentCommits": recent_commits, "recentItems": recent_items[:16]}
@@ -489,16 +508,24 @@ def build_packet(
     )
     docs = []
     allowed = {f"health:{repo_config.get('health_url') or 'offline_expected'}"}
-    for path in (
-        "AGENTS.md",
-        "CLAUDE.md",
-        "README.md",
-        "docs/active/current-source-of-truth.md",
-    ):
-        content = read_repo_file(github, repo, path, branch)
-        if content:
-            docs.append({"path": path, "content": content})
-            allowed.add(f"doc:{path}")
+    wants_docs = bool(
+        re.search(
+            r"規則|規範|架構|部署|版本|環境|設定|流程|文件|怎麼運作|"
+            r"architecture|deploy|runtime|setup",
+            question,
+            flags=re.IGNORECASE,
+        )
+    )
+    if wants_docs:
+        for path in (
+            "AGENTS.md",
+            "README.md",
+            "docs/active/current-source-of-truth.md",
+        ):
+            content = read_repo_file(github, repo, path, branch)
+            if content:
+                docs.append({"path": path, "content": content})
+                allowed.add(f"doc:{path}")
     profile_path = repo_config.get("profile")
     if profile_path:
         try:
@@ -533,10 +560,25 @@ def build_packet(
                 allowed.add(f"commit:{targeted['headSha']}")
             for path in targeted.get("changedFiles") or []:
                 allowed.add(f"code:{path}")
-    code = search_code(github, repo, question)
-    for item in code:
-        if item.get("path"):
-            allowed.add(f"code:{item['path']}")
+    codegraph = "[CodeGraph skipped: question does not require code structure]"
+    code_meta: dict[str, Any] = {"available": False, "references": [], "paths": []}
+    code: list[dict[str, Any]] = []
+    if needs_code_context(question):
+        target_number_value = int(targeted.get("number") or 0) if targeted else 0
+        codegraph, code_meta = monitor.codegraph_context(
+            repo,
+            target_number_value,
+            bool(targeted and targeted.get("kind") == "pull_request"),
+            question,
+            max_chars=6_000,
+        )
+        for path in code_meta.get("paths", []):
+            allowed.add(f"code:{path}")
+        if not code_meta.get("available"):
+            code = search_code(github, repo, question)
+            for item in code:
+                if item.get("path"):
+                    allowed.add(f"code:{item['path']}")
     packet = {
         "product": PRODUCTS[product]["label"],
         "repository": repo,
@@ -546,6 +588,7 @@ def build_packet(
         "questionMode": "progress" if is_followup_question(question) else "answer",
         "health": health,
         "documentation": docs,
+        "codeGraph": codegraph,
         "codeSearch": code,
         "latestWorkflows": workflows,
         "targetedItem": targeted,

@@ -696,6 +696,7 @@ def codegraph_context(
     number: int,
     is_pr: bool,
     query_text: str,
+    max_chars: int = MAX_CODEGRAPH_CHARS,
 ) -> tuple[str, dict[str, Any]]:
     empty = {"available": False, "references": [], "paths": []}
     if not shutil.which("codegraph") or not shutil.which("gh"):
@@ -819,7 +820,7 @@ def codegraph_context(
             "relatedFiles": payload.get("relatedFiles", []),
             "stats": payload.get("stats", {}),
         }
-        return truncate(json.dumps(compact, ensure_ascii=False), MAX_CODEGRAPH_CHARS), meta
+        return truncate(json.dumps(compact, ensure_ascii=False), max_chars), meta
     except subprocess.TimeoutExpired as exc:
         return f"[CodeGraph timed out while running {exc.cmd[0]}]", empty
     except (json.JSONDecodeError, OSError) as exc:
