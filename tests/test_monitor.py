@@ -178,6 +178,24 @@ class MonitorTests(unittest.TestCase):
         )
         self.assertTrue(should_post)
 
+    def test_legacy_needs_changes_reply_on_same_head_is_suppressed(self):
+        verdict = {
+            "decision": "needs_changes",
+            "verification": ["pnpm run doc-sync"],
+        }
+        pull = {"headSha": "a" * 40}
+        should_post, request_hash = monitor.should_post_needs_changes_reply(
+            verdict,
+            pull,
+            {
+                "lastDecision": "needs_changes",
+                "headSha": "a" * 40,
+                "lastReplyUrl": "https://github.com/example/pr/15#issuecomment-1",
+            },
+        )
+        self.assertFalse(should_post)
+        self.assertTrue(request_hash)
+
     def test_mergeable_requires_successful_ci(self):
         verdict = {"decision": "mergeable", "reply": "可以"}
         pull = {

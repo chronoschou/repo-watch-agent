@@ -1307,9 +1307,20 @@ def should_post_needs_changes_reply(
     current: dict[str, Any],
 ) -> tuple[bool, str]:
     request_hash = needs_changes_request_hash(verdict, pull_context)
+    head = str((pull_context or {}).get("headSha") or "")
+    legacy_reply_on_same_head = bool(
+        current.get("lastDecision") == "needs_changes"
+        and current.get("lastReplyUrl")
+        and head
+        and current.get("headSha") == head
+        and not current.get("lastNeedsChangesHash")
+    )
     duplicate = bool(
         current.get("lastDecision") == "needs_changes"
-        and current.get("lastNeedsChangesHash") == request_hash
+        and (
+            current.get("lastNeedsChangesHash") == request_hash
+            or legacy_reply_on_same_head
+        )
     )
     return not duplicate, request_hash
 
