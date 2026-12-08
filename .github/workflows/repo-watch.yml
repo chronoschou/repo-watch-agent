@@ -89,6 +89,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Concurrency can queue this run behind one that already persisted state.
+          # Refresh only the data file after acquiring the lock so a stale checkout
+          # cannot replay events which the previous run already handled.
+          git fetch origin main
+          git checkout origin/main -- state.json
           MODE="${{ github.event.inputs.action || 'run' }}"
           if [[ "$MODE" == "dry-run" ]]; then
             python monitor.py --list-events
