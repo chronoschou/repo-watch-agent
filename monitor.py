@@ -1699,13 +1699,13 @@ def process_work(
                 f"{verdict['reply']}",
             )
             current["lastReplyUrl"] = comment.get("html_url")
-            current["lastNeedsChangesHash"] = request_hash
         else:
             print(
                 f"suppressed duplicate needs_changes reply "
                 f"{repo_config['name']} #{number}: HEAD and acceptance conditions unchanged",
                 flush=True,
             )
+        current["lastNeedsChangesHash"] = request_hash
 
     if decision != "insufficient":
         current.pop("lastEvidenceRequestHash", None)
