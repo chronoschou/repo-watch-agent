@@ -1,0 +1,23 @@
+{
+  "$schema": "../line-approval-worker/node_modules/wrangler/config-schema.json",
+  "name": "line-approval-worker",
+  "main": "../line-approval-worker/.cloudflare/output/v1/workers/default/bundle/index.js",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "no_bundle": true,
+  "kv_namespaces": [
+    {
+      "binding": "APPROVALS",
+      "id": "04b1bbe4e16e43a2aeb267db48794876"
+    }
+  ],
+  "vars": {
+    "GITHUB_DISPATCH_REPO": "chronoschou/repo-watch-agent"
+  },
+  "triggers": {
+    "crons": ["*/30 * * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}
