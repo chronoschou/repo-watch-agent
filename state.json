@@ -471,11 +471,16 @@
           "seenReviewCommentIds": []
         },
         "issue:39": {
-          "bodyHash": null,
+          "bodyHash": "9bc82bb42d01b2203d89a32d41b6b664bf6d8a33de2b89ef330dc3a862d481a0",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7530916192
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastInternalReviewIncompleteAt": "2026-12-08T21:02:14Z",
+          "lastProcessedAt": "2026-12-08T21:02:14Z",
+          "lastDecision": "insufficient"
         }
       },
       "health": {
@@ -1111,10 +1116,15 @@
         "issue:22": {
           "bodyHash": "3e643d6918d0dcf342612aa571ef013ebadf9a0f547a1b3068b6e52a4a6cb528",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7530698785
+          ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "baselineAt": "2026-12-01T08:37:57Z"
+          "baselineAt": "2026-12-01T08:37:57Z",
+          "lastInternalReviewIncompleteAt": "2026-12-08T21:05:57Z",
+          "lastProcessedAt": "2026-12-08T21:05:57Z",
+          "lastDecision": "insufficient"
         },
         "issue:21": {
           "bodyHash": "e0db89d375dc338011b7374ca92e3f309a7a191fc57d98d4117fc22b5ab40416",
@@ -1310,11 +1320,16 @@
           "seenReviewCommentIds": []
         },
         "issue:61": {
-          "bodyHash": null,
+          "bodyHash": "0df311feeb59499f451bb84d612b3c0effa6f9006330f57589ee2e2dd40f6ced",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7530699155
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastInternalReviewIncompleteAt": "2026-12-08T21:04:37Z",
+          "lastProcessedAt": "2026-12-08T21:04:37Z",
+          "lastDecision": "insufficient"
         },
         "issue:60": {
           "bodyHash": null,
@@ -1331,6 +1346,27 @@
           "seenReviewCommentIds": []
         },
         "issue:57": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "issue:64": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "issue:63": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "issue:62": {
           "bodyHash": null,
           "headSha": null,
           "seenCommentIds": [],
