@@ -1083,9 +1083,11 @@
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "lastReplyUrl": "https://github.com/chronoschou/Zenisis/pull/38#issuecomment-7477771550",
-          "lastProcessedAt": "2026-12-08T05:33:00Z",
+          "lastProcessedAt": "2026-12-08T14:36:30Z",
           "lastDecision": "insufficient",
-          "lastInternalReviewIncompleteAt": "2026-12-08T05:33:00Z"
+          "lastInternalReviewIncompleteAt": "2026-12-08T14:36:30Z",
+          "lastReviewNeededSha": "5188a1638b28b7e1d9c780bbfc625279bfc30224",
+          "lastAlertChannel": "line-review-needed"
         },
         "pr:41": {
           "bodyHash": null,
