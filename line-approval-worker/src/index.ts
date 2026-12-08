@@ -10,12 +10,15 @@ type Env = {
 
 type Approval = {
 	id: string;
+	kind: "merge_approval";
 	repo: string;
 	prNumber: number;
 	headSha: string;
 	title: string;
 	url: string;
 	summary: string;
+	ci?: string;
+	reviewState?: string;
 	status: "pending" | "approved" | "rejected" | "blocked" | "merged" | "error";
 	createdAt: string;
 	expiresAt: string;
@@ -123,6 +126,7 @@ function validHttpsUrl(value: unknown): string | null {
 
 function parseApprovalNotification(body: string):
 	| {
+			kind: "merge_approval" | "review_needed";
 			repo: string;
 			prNumber: number;
 			headSha: string;
@@ -143,6 +147,7 @@ function parseApprovalNotification(body: string):
 	const title = typeof value.title === "string" ? value.title.trim() : "";
 	const url = validHttpsUrl(value.url);
 	const summary = typeof value.summary === "string" ? value.summary.trim() : "";
+	const kind = value.kind === "review_needed" ? "review_needed" : "merge_approval";
 	if (
 		!ALLOWED_REPOS.has(repo) ||
 		!Number.isSafeInteger(prNumber) ||
@@ -154,52 +159,63 @@ function parseApprovalNotification(body: string):
 		return null;
 	}
 	return {
+		kind,
 		repo,
 		prNumber,
 		headSha,
 		title: title.slice(0, 180),
 		url,
-		summary: summary.slice(0, 800),
+		summary: summary.slice(0, 1_200),
 	};
 }
 
-function confirmationMessage(approval: Approval): Record<string, unknown> {
+export function confirmationMessages(approval: Approval): Array<Record<string, unknown>> {
 	const product = approval.repo.split("/")[1];
 	const shortSha = approval.headSha.slice(0, 10);
-	const text = [
-		`${product} PR #${approval.prNumber} 已通過自動閘門。`,
+	const details = [
+		`${product} PR #${approval.prNumber}`,
+		approval.title,
+		"",
+		approval.summary || `${product} PR 已通過自動閘門。`,
+		"",
 		`Commit: ${shortSha}`,
-		"核准後會重新核對 SHA、CI 與衝突；通過才合併，且可能觸發部署。",
+		approval.ci ? `CI: ${approval.ci}` : "",
+		approval.reviewState ? `Review: ${approval.reviewState}` : "",
+		approval.url,
 	]
+		.filter((value, index, list) => value !== "" || (index > 0 && list[index - 1] !== ""))
 		.join("\n")
-		.slice(0, 240);
-	return {
-		type: "template",
-		altText: `需要決定：${product} PR #${approval.prNumber}`,
-		template: {
-			type: "confirm",
-			text,
-			actions: [
-				{
-					type: "postback",
-					label: "核准合併",
-					displayText: "核准合併",
-					data: `action=approve&id=${approval.id}`,
-				},
-				{
-					type: "postback",
-					label: "暫不合併",
-					displayText: "暫不合併",
-					data: `action=reject&id=${approval.id}`,
-				},
-			],
+		.slice(0, 4_500);
+	return [
+		{ type: "text", text: details },
+		{
+			type: "template",
+			altText: `需要決定：${product} PR #${approval.prNumber}`,
+			template: {
+				type: "confirm",
+				text: `要核准合併 ${product} PR #${approval.prNumber} 嗎？核准後會重新核對 SHA、CI 與衝突。`.slice(0, 240),
+				actions: [
+					{
+						type: "postback",
+						label: "核准合併",
+						displayText: "核准合併",
+						data: `action=approve&id=${approval.id}`,
+					},
+					{
+						type: "postback",
+						label: "暫不合併",
+						displayText: "暫不合併",
+						data: `action=reject&id=${approval.id}`,
+					},
+				],
+			},
 		},
-	};
+	];
 }
 
 async function sendLinePush(
 	env: Env,
-	message: Record<string, unknown>,
+	messages: Record<string, unknown> | Array<Record<string, unknown>>,
 ): Promise<void> {
 	const response = await fetch("https://api.line.me/v2/bot/message/push", {
 		method: "POST",
@@ -209,7 +225,7 @@ async function sendLinePush(
 		},
 		body: JSON.stringify({
 			to: env.LINE_OWNER_USER_ID,
-			messages: [message],
+			messages: Array.isArray(messages) ? messages.slice(0, 5) : [messages],
 		}),
 	});
 	if (!response.ok) {
@@ -245,11 +261,29 @@ async function handleNotify(request: Request, env: Env): Promise<Response> {
 	}
 	const payload = parseApprovalNotification(body);
 	if (!payload) return json({ ok: false, error: "invalid_payload" }, 400);
+	if (payload.kind === "review_needed") {
+		await sendLinePush(env, {
+			type: "text",
+			text: [
+				`需要人工審查：${payload.repo.split("/")[1]} PR #${payload.prNumber}`,
+				payload.title,
+				"",
+				payload.summary,
+				"",
+				payload.url,
+			]
+				.filter((value, index, list) => value !== "" || (index > 0 && list[index - 1] !== ""))
+				.join("\n")
+				.slice(0, 4_500),
+		});
+		return json({ ok: true, reviewNeeded: true });
+	}
 
 	const createdAt = new Date();
 	const approval: Approval = {
 		id: crypto.randomUUID().replaceAll("-", ""),
 		...payload,
+		kind: "merge_approval",
 		status: "pending",
 		createdAt: createdAt.toISOString(),
 		expiresAt: new Date(
@@ -260,7 +294,7 @@ async function handleNotify(request: Request, env: Env): Promise<Response> {
 		expirationTtl: APPROVAL_TTL_SECONDS,
 	});
 	try {
-		await sendLinePush(env, confirmationMessage(approval));
+		await sendLinePush(env, confirmationMessages(approval));
 	} catch (error) {
 		await env.APPROVALS.delete(`approval:${approval.id}`);
 		console.error("line_push_failed", String(error));

@@ -1333,24 +1333,76 @@ def post_signed_json(url: str, secret: str, payload: dict[str, Any]) -> dict[str
 def notify_line_approval(
     repo_config: dict[str, Any],
     pull_context: dict[str, Any],
+    verdict: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     url = os.environ.get("LINE_APPROVAL_URL", "").strip()
     secret = os.environ.get("MONITOR_SHARED_SECRET", "")
     if not url or not secret:
         raise RuntimeError("LINE approval endpoint is not configured")
     payload = {
+        "kind": "merge_approval",
         "repo": repo_config["name"],
         "prNumber": pull_context["number"],
         "headSha": pull_context["headSha"],
         "title": str(pull_context.get("title") or f"PR #{pull_context['number']}"),
         "url": pull_context["url"],
-        "summary": (
-            f"CI={pull_context['ci']['state']}; "
-            f"review={pull_context['reviewState']}; "
-            f"files={len(pull_context.get('changedFiles', []))}"
-        ),
+        "summary": line_change_summary(pull_context, verdict),
+        "ci": pull_context["ci"]["state"],
+        "reviewState": pull_context["reviewState"],
     }
     return post_signed_json(url, secret, payload)
+
+
+def line_change_summary(
+    pull_context: dict[str, Any],
+    verdict: dict[str, Any] | None = None,
+) -> str:
+    parts: list[str] = []
+    if verdict:
+        summary = str(verdict.get("summary") or "").strip()
+        risk = str(verdict.get("risk") or "").strip()
+        if summary:
+            parts.append(summary)
+        if risk and risk.casefold() not in summary.casefold():
+            parts.append(f"風險：{risk}")
+    changed = [str(value) for value in pull_context.get("changedFiles", [])[:5]]
+    if changed:
+        suffix = "…" if len(pull_context.get("changedFiles", [])) > len(changed) else ""
+        parts.append(f"變更：{', '.join(changed)}{suffix}")
+    parts.append(
+        f"CI={pull_context['ci']['state']}；Review={pull_context['reviewState']}；"
+        f"檔案 {len(pull_context.get('changedFiles', []))} 個"
+    )
+    return truncate("\n".join(parts), 1_200)
+
+
+def notify_line_review_needed(
+    repo_config: dict[str, Any],
+    pull_context: dict[str, Any],
+    reason: str,
+) -> dict[str, Any]:
+    url = os.environ.get("LINE_APPROVAL_URL", "").strip()
+    secret = os.environ.get("MONITOR_SHARED_SECRET", "")
+    if not url or not secret:
+        raise RuntimeError("LINE approval endpoint is not configured")
+    return post_signed_json(
+        url,
+        secret,
+        {
+            "kind": "review_needed",
+            "repo": repo_config["name"],
+            "prNumber": pull_context["number"],
+            "headSha": pull_context["headSha"],
+            "title": str(pull_context.get("title") or f"PR #{pull_context['number']}"),
+            "url": pull_context["url"],
+            "summary": truncate(
+                line_change_summary(pull_context, {"summary": reason}),
+                1_200,
+            ),
+            "ci": pull_context["ci"]["state"],
+            "reviewState": pull_context["reviewState"],
+        },
+    )
 
 
 def notify_line_result(
@@ -1522,7 +1574,7 @@ def process_work(
             "此 PR 尚未合併。請 owner 做最後決定。"
         )
         try:
-            line_result = notify_line_approval(repo_config, pull_context)
+            line_result = notify_line_approval(repo_config, pull_context, verdict)
             current["lastLineApprovalId"] = line_result.get("approvalId")
             current["lastAlertChannel"] = "line"
         except Exception as exc:
@@ -1535,6 +1587,33 @@ def process_work(
             current["lastAlertUrl"] = alert.get("html_url")
             current["lastAlertChannel"] = "github-issue"
     elif decision == "insufficient":
+        coverage = (pull_context or {}).get("reviewCoverage") or {}
+        pr_ready_shape = bool(
+            pull_context
+            and pull_context.get("state") == "open"
+            and pull_context["ci"]["state"] == "success"
+            and pull_context.get("mergeable") is True
+            and pull_context.get("reviewState") != "changes_requested"
+        )
+        review_needed = bool(
+            pr_ready_shape
+            and (
+                verdict.get("internalReviewIncomplete")
+                or coverage.get("diffTruncated")
+            )
+        )
+        if review_needed and pull_context:
+            if current.get("lastReviewNeededSha") != pull_context["headSha"]:
+                try:
+                    notify_line_review_needed(
+                        repo_config,
+                        pull_context,
+                        "自動審查因大型變更未能在單次上下文完成，需人工確認。",
+                    )
+                    current["lastReviewNeededSha"] = pull_context["headSha"]
+                    current["lastAlertChannel"] = "line-review-needed"
+                except Exception as exc:
+                    print(f"line review-needed notification failed: {exc}", flush=True)
         should_post, request_hash = should_post_insufficient_reply(
             verdict,
             pull_context,
