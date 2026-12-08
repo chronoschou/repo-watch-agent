@@ -1277,6 +1277,43 @@ def insufficient_evidence_hash(verdict: dict[str, Any]) -> str:
     return text_hash(*requested)
 
 
+def needs_changes_request_hash(
+    verdict: dict[str, Any],
+    pull_context: dict[str, Any] | None,
+) -> str:
+    """Identify the actionable review request, not the wording used to explain it."""
+    requirements = sorted(
+        {
+            normalized_source(str(value)).casefold()
+            for value in verdict.get("verification", [])
+            if normalized_source(str(value))
+        }
+    )
+    if not requirements:
+        requirements = sorted(
+            {
+                normalized_source(str(value.get("fact", ""))).casefold()
+                for value in verdict.get("validatedEvidence", [])
+                if normalized_source(str(value.get("fact", "")))
+            }
+        )
+    head = str((pull_context or {}).get("headSha") or "")
+    return text_hash(head, *requirements)
+
+
+def should_post_needs_changes_reply(
+    verdict: dict[str, Any],
+    pull_context: dict[str, Any] | None,
+    current: dict[str, Any],
+) -> tuple[bool, str]:
+    request_hash = needs_changes_request_hash(verdict, pull_context)
+    duplicate = bool(
+        current.get("lastDecision") == "needs_changes"
+        and current.get("lastNeedsChangesHash") == request_hash
+    )
+    return not duplicate, request_hash
+
+
 def should_post_insufficient_reply(
     verdict: dict[str, Any],
     pull_context: dict[str, Any] | None,
@@ -1637,14 +1674,27 @@ def process_work(
             current["lastReplyUrl"] = comment.get("html_url")
             current["lastEvidenceRequestHash"] = request_hash
     else:
-        comment = post_issue_comment(
-            github,
-            repo_config["name"],
-            number,
-            f"@{work['item'].get('user', {}).get('login', 'awdvgyj0013-ui')}\n\n"
-            f"{verdict['reply']}",
+        should_post, request_hash = should_post_needs_changes_reply(
+            verdict,
+            pull_context,
+            current,
         )
-        current["lastReplyUrl"] = comment.get("html_url")
+        if should_post:
+            comment = post_issue_comment(
+                github,
+                repo_config["name"],
+                number,
+                f"@{work['item'].get('user', {}).get('login', 'awdvgyj0013-ui')}\n\n"
+                f"{verdict['reply']}",
+            )
+            current["lastReplyUrl"] = comment.get("html_url")
+            current["lastNeedsChangesHash"] = request_hash
+        else:
+            print(
+                f"suppressed duplicate needs_changes reply "
+                f"{repo_config['name']} #{number}: HEAD and acceptance conditions unchanged",
+                flush=True,
+            )
 
     if decision != "insufficient":
         current.pop("lastEvidenceRequestHash", None)

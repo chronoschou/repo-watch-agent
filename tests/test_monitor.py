@@ -136,6 +136,48 @@ class MonitorTests(unittest.TestCase):
         self.assertTrue(first)
         self.assertFalse(second)
 
+    def test_duplicate_needs_changes_request_is_suppressed(self):
+        verdict = {
+            "decision": "needs_changes",
+            "verification": ["pnpm run doc-sync", "更新同一支 PR 的 HEAD"],
+        }
+        pull = {"headSha": "a" * 40}
+        first, request_hash = monitor.should_post_needs_changes_reply(
+            verdict,
+            pull,
+            {},
+        )
+        second, _ = monitor.should_post_needs_changes_reply(
+            verdict,
+            pull,
+            {
+                "lastDecision": "needs_changes",
+                "lastNeedsChangesHash": request_hash,
+            },
+        )
+        self.assertTrue(first)
+        self.assertFalse(second)
+
+    def test_needs_changes_reply_is_allowed_for_a_new_head(self):
+        verdict = {
+            "decision": "needs_changes",
+            "verification": ["pnpm run doc-sync"],
+        }
+        _, old_hash = monitor.should_post_needs_changes_reply(
+            verdict,
+            {"headSha": "a" * 40},
+            {},
+        )
+        should_post, _ = monitor.should_post_needs_changes_reply(
+            verdict,
+            {"headSha": "b" * 40},
+            {
+                "lastDecision": "needs_changes",
+                "lastNeedsChangesHash": old_hash,
+            },
+        )
+        self.assertTrue(should_post)
+
     def test_mergeable_requires_successful_ci(self):
         verdict = {"decision": "mergeable", "reply": "可以"}
         pull = {
