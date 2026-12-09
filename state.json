@@ -603,7 +603,7 @@
       "health": {
         "ok": true,
         "httpStatus": 200,
-        "commitSha": "fdc84e0ef42aa045494a4090d158be87340821fa",
+        "commitSha": "2793fe7c1eec88e677e590818d0a79eb161578da",
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": []
