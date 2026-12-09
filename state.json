@@ -1404,6 +1404,48 @@
           "seenCommentIds": [],
           "seenReviewIds": [],
           "seenReviewCommentIds": []
+        },
+        "pr:16": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:4": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:3": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:6": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:2": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:5": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
         }
       },
       "health": {
