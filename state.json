@@ -601,9 +601,11 @@
         }
       },
       "health": {
-        "ok": false,
-        "error": "HTTP Error 409: Conflict",
-        "alertUrl": "https://github.com/chronoschou/repo-watch-agent/issues/9"
+        "ok": true,
+        "httpStatus": 200,
+        "commitSha": "2b4703860feab0645c1b80bbf6a9ad7003dfe0de",
+        "deployment": "cloudflare-workers",
+        "alertUrl": "https://github.com/chronoschou/repo-watch-agent/issues/10"
       },
       "seenWorkflowRunIds": []
     },
