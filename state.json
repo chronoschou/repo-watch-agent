@@ -1074,15 +1074,18 @@
           "bodyHash": "fea0bd08e01c70e0a58a68569c0fa7e0ef8c1565f5103f4ae61f8905753ea6e4",
           "headSha": null,
           "seenCommentIds": [
-            7525395907
+            7525395907,
+            7526222521,
+            7612175518
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "baselineAt": "2026-12-01T08:37:57Z",
           "lastReplyUrl": "https://github.com/chronoschou/Zenisis/issues/28#issuecomment-7526222521",
           "lastNeedsChangesHash": "c4b6b89543ca4c1a8dc4084b5a9b9a8fc3e078c9623a75a7275ebf99a00ed7b8",
-          "lastProcessedAt": "2026-12-08T18:04:23Z",
-          "lastDecision": "needs_changes"
+          "lastProcessedAt": "2026-12-11T06:34:12Z",
+          "lastDecision": "insufficient",
+          "lastInternalReviewIncompleteAt": "2026-12-11T06:34:12Z"
         },
         "issue:27": {
           "bodyHash": "969401358912220b596a5be0df118a1fd10698a793a4ac6abc0dc7ffa56e8ca2",
@@ -1441,6 +1444,13 @@
           "seenReviewCommentIds": []
         },
         "pr:5": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:68": {
           "bodyHash": null,
           "headSha": null,
           "seenCommentIds": [],
