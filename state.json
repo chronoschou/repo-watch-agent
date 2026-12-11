@@ -490,18 +490,29 @@
           "seenReviewCommentIds": []
         },
         "issue:42": {
-          "bodyHash": null,
+          "bodyHash": "8ad82a5bd4e4df46f94272ed000d1dea02f39ddc13b582e3fbfdade15e69db48",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7616449281
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastInternalReviewIncompleteAt": "2026-12-11T10:02:24Z",
+          "lastProcessedAt": "2026-12-11T10:02:24Z",
+          "lastDecision": "insufficient"
         },
         "issue:43": {
-          "bodyHash": null,
+          "bodyHash": "2d8f878f7c2dcde9b20554b26004c5bbaeff8131d8e4e0dbeab93d1a107fb131",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7616449740
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/issues/43#issuecomment-7616811751",
+          "lastNeedsChangesHash": "4feaa5802a238e1d4011c2e35dc14e45966d8ef8d1fa26bffbafaa1c4aaabefb",
+          "lastProcessedAt": "2026-12-11T10:01:54Z",
+          "lastDecision": "needs_changes"
         },
         "pr:44": {
           "bodyHash": null,
@@ -1539,6 +1550,7 @@
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
+        48757801817,
         48687236363,
         48643254473,
         48505006486,
@@ -1547,8 +1559,7 @@
         48320306648,
         48226976971,
         48216993052,
-        48215927348,
-        48215927280
+        48215927348
       ]
     }
   },
