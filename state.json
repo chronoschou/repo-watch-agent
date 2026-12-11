@@ -488,6 +488,20 @@
           "seenCommentIds": [],
           "seenReviewIds": [],
           "seenReviewCommentIds": []
+        },
+        "issue:42": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "issue:43": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
         }
       },
       "health": {
@@ -1482,6 +1496,13 @@
           "seenReviewCommentIds": []
         },
         "issue:70": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:72": {
           "bodyHash": null,
           "headSha": null,
           "seenCommentIds": [],
