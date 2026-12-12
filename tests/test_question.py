@@ -53,6 +53,12 @@ class QuestionTests(unittest.TestCase):
         self.assertTrue(question.needs_code_context("這個錯誤是哪個函式造成的？"))
         self.assertTrue(question.needs_code_context("safeFetch 在哪裡？"))
 
+    def test_status_questions_are_eligible_for_grounded_progress(self):
+        self.assertTrue(question.is_status_question("進度？"))
+        self.assertTrue(question.is_status_question("現在 production 是哪一版？"))
+        self.assertTrue(question.is_status_question("最近有什麼新 PR？"))
+        self.assertFalse(question.is_status_question("這個函式在哪裡？"))
+
     def test_normalize_answer_requires_grounded_source_for_answered(self):
         status, answer, next_step, waiting_on = question.normalize_answer(
             {
@@ -83,6 +89,55 @@ class QuestionTests(unittest.TestCase):
         self.assertIn(f"commit:{sha}", answer)
         self.assertEqual(next_step, "繼續觀察下一個部署")
         self.assertEqual(waiting_on, "CI 完成")
+
+    def test_normalize_answer_canonicalizes_common_model_references(self):
+        sha = "a" * 40
+        allowed = {f"commit:{sha}", "pull_request:#45"}
+        status, answer, _, _ = question.normalize_answer(
+            {
+                "status": "answered",
+                "answer": "PR #45 已完成。",
+                "sources": [
+                    {"reference": "https://github.com/chronosou/fymb/pull/45"},
+                    {"reference": sha[:12]},
+                ],
+            },
+            allowed,
+        )
+        self.assertEqual(status, "answered")
+        self.assertIn("pull_request:#45", answer)
+        self.assertIn(f"commit:{sha}", answer)
+
+    def test_grounded_status_answer_never_degrades_to_generic_insufficient(self):
+        sha = "a" * 40
+        packet = {
+            "product": "FYM",
+            "health": {"ok": True, "commitSha": sha},
+            "recentCommits": [{"sha": sha}],
+            "recentItems": [
+                {
+                    "kind": "pull_request",
+                    "number": 45,
+                    "state": "open",
+                    "title": "修正 clip fetch",
+                }
+            ],
+            "changesSinceLastCheck": {"firstCheck": False, "changes": []},
+            "latestWorkflows": [],
+            "sourceReferences": [
+                "health:https://example.test/health",
+                f"commit:{sha}",
+                "pull_request:#45",
+            ],
+        }
+        status, answer, next_step, waiting_on = question.grounded_status_answer(packet)
+        self.assertEqual(status, "answered")
+        self.assertIn("main 與 production 都是 aaaaaaaaaaaa", answer)
+        self.assertIn("沒有新變更", answer)
+        self.assertIn("PR #45", answer)
+        self.assertIn("health:https://example.test/health", answer)
+        self.assertEqual(next_step, "")
+        self.assertEqual(waiting_on, "")
 
     def test_target_uses_explicit_number_then_previous_focus(self):
         state = {

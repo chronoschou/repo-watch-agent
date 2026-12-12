@@ -41,7 +41,8 @@ QUESTION_SYSTEM_PROMPT = """\
 - 只能依據使用者 packet 內的 health、commit、Issue／PR、文件、CodeGraph 與程式搜尋結果回答。
 - 程式結構問題優先依據 codeGraph；codeSearch 是 CodeGraph 不足時的 fallback。
 - 不得捏造版本、測試結果、Issue 狀態、程式行為或部署狀態。
-- 每個實質結論都要列出 packet 中存在的來源；沒有來源就回 insufficient。
+- 每個實質結論都要列出 packet.sourceReferences 中存在的來源；reference 必須逐字使用該清單的值。
+- 沒有可用來源就回 insufficient。
 - 可以解釋產品現況、近期變更、Issue／PR 狀態、功能位置、風險與建議下一步。
 - packet 的 agentState 是你上次留下的工作狀態。使用者問「進度」、追問同一張 PR／Issue，
   或只說「後續呢」時，先用目前資料和 changesSinceLastCheck 說明哪裡變了；沒有變化就明確說
@@ -189,6 +190,18 @@ def is_followup_question(question: str) -> bool:
         re.search(
             r"進度|後續|現在呢|如何了|還缺什麼|跑到哪|怎麼了|接著|那(?:張|個)",
             question,
+        )
+    )
+
+
+def is_status_question(question: str) -> bool:
+    return bool(
+        re.search(
+            r"進度|狀態|現在|目前|版本|上線|部署|健康|正常|最近|改了什麼|"
+            r"有什麼變|新(?:的)?\s*(?:issue|pr|pull request)|merge request|"
+            r"跑到哪|後續|還缺什麼|如何了|怎麼了",
+            question,
+            flags=re.IGNORECASE,
         )
     )
 
@@ -598,7 +611,53 @@ def build_packet(
         agent_state,
         state_snapshot(context, targeted, health),
     )
+    packet["sourceReferences"] = sorted(allowed)
     return packet, allowed
+
+
+def canonical_source_reference(raw: str, allowed: set[str]) -> str | None:
+    value = raw.strip()
+    if value in allowed:
+        return value
+    trimmed = value.rstrip("/")
+    if trimmed in allowed:
+        return trimmed
+
+    pull_match = re.search(r"/pulls?/(\d+)(?:$|[/?#])", value)
+    if pull_match:
+        candidate = f"pull_request:#{int(pull_match.group(1))}"
+        if candidate in allowed:
+            return candidate
+    issue_match = re.search(r"/issues/(\d+)(?:$|[/?#])", value)
+    if issue_match:
+        number = int(issue_match.group(1))
+        for kind in ("pull_request", "issue"):
+            candidate = f"{kind}:#{number}"
+            if candidate in allowed:
+                return candidate
+
+    number_match = re.fullmatch(
+        r"(?:(?:PR|pull request|issue)\s*)?#?(\d+)", value, re.IGNORECASE
+    )
+    if number_match:
+        number = int(number_match.group(1))
+        for kind in ("pull_request", "issue"):
+            candidate = f"{kind}:#{number}"
+            if candidate in allowed:
+                return candidate
+
+    sha_match = re.search(r"\b([0-9a-f]{7,40})\b", value, re.IGNORECASE)
+    if sha_match:
+        prefix = sha_match.group(1).lower()
+        matches = [
+            candidate
+            for candidate in allowed
+            if candidate.startswith("commit:")
+            and candidate[7:].lower().startswith(prefix)
+        ]
+        if len(matches) == 1:
+            return matches[0]
+    return None
 
 
 def normalize_answer(
@@ -615,8 +674,8 @@ def normalize_answer(
     for raw in value.get("sources") or []:
         if not isinstance(raw, dict):
             continue
-        reference = str(raw.get("reference", "")).strip()
-        if reference in allowed and reference not in sources:
+        reference = canonical_source_reference(str(raw.get("reference", "")), allowed)
+        if reference and reference not in sources:
             sources.append(reference)
     if status == "answered" and not sources:
         status = "insufficient"
@@ -624,6 +683,168 @@ def normalize_answer(
     if sources:
         answer += "\n\n參考來源：\n" + "\n".join(f"- {item}" for item in sources[:8])
     return status, monitor.truncate(answer, 4_500), next_step, waiting_on
+
+
+def localized_changes(changes: list[Any]) -> list[str]:
+    result: list[str] = []
+    for raw in changes[:6]:
+        value = str(raw)
+        match = re.fullmatch(r"HEAD changed from ([0-9a-f]+) to ([0-9a-f]+)", value)
+        if match:
+            result.append(f"main 從 {match.group(1)} 更新到 {match.group(2)}")
+            continue
+        match = re.fullmatch(
+            r"production commit changed from ([0-9a-f]+) to ([0-9a-f]+)",
+            value,
+        )
+        if match:
+            result.append(f"production 從 {match.group(1)} 更新到 {match.group(2)}")
+            continue
+        match = re.fullmatch(r"new open item (\w+) #(\d+)", value)
+        if match:
+            label = "PR" if match.group(1) == "pull_request" else "Issue"
+            result.append(f"新增 open {label} #{match.group(2)}")
+            continue
+        match = re.fullmatch(
+            r"(\w+) #(\d+) changed from (\S+) to (\S+) at (.+)",
+            value,
+        )
+        if match:
+            label = "PR" if match.group(1) == "pull_request" else "Issue"
+            result.append(
+                f"{label} #{match.group(2)} 從 {match.group(3)} 變成 {match.group(4)}"
+            )
+            continue
+        result.append(value)
+    return result
+
+
+def grounded_status_answer(
+    packet: dict[str, Any],
+) -> tuple[str, str, str, str] | None:
+    """Answer status/progress questions from the packet without trusting model prose."""
+    allowed = set(packet.get("sourceReferences") or [])
+    if not allowed:
+        return None
+    label = str(packet.get("product") or "產品")
+    health = packet.get("health") if isinstance(packet.get("health"), dict) else {}
+    recent_commits = packet.get("recentCommits")
+    recent_commits = recent_commits if isinstance(recent_commits, list) else []
+    recent_items = packet.get("recentItems")
+    recent_items = recent_items if isinstance(recent_items, list) else []
+    targeted = packet.get("targetedItem")
+    targeted = targeted if isinstance(targeted, dict) else None
+    changes = packet.get("changesSinceLastCheck")
+    changes = changes if isinstance(changes, dict) else {}
+
+    head = ""
+    if recent_commits and isinstance(recent_commits[0], dict):
+        head = str(recent_commits[0].get("sha") or "")
+    if targeted and targeted.get("kind") == "pull_request":
+        head = str(targeted.get("headSha") or head)
+    production = str(health.get("commitSha") or "")
+
+    sources: list[str] = []
+    health_source = next(
+        (item for item in sorted(allowed) if item.startswith("health:")), ""
+    )
+    if health_source:
+        sources.append(health_source)
+
+    lines: list[str] = []
+    next_step = ""
+    waiting_on = ""
+    if health.get("state") == "offline_expected":
+        lines.append(f"{label} 目前依設計離線，不以 production 可用性判斷狀態。")
+    elif health.get("ok"):
+        if head and production and head != production:
+            lines.append(
+                f"{label} production 正常，但 production 回報 {production[:12]}，"
+                f"main 最新是 {head[:12]}。"
+            )
+            next_step = "確認這次 main 變更是否包含需要重新部署的程式路徑。"
+            waiting_on = "確認 production 是否需要重新部署"
+        elif head and production:
+            lines.append(
+                f"{label} production 正常，main 與 production 都是 {head[:12]}。"
+            )
+        else:
+            lines.append(f"{label} production health 正常。")
+    elif health:
+        lines.append(f"{label} production health 目前失敗，不能宣稱正式站正常。")
+        next_step = "檢查 production health 與最近一次部署。"
+        waiting_on = "production health 恢復"
+
+    if head:
+        commit_source = f"commit:{head}"
+        if commit_source in allowed:
+            sources.append(commit_source)
+
+    if changes.get("firstCheck"):
+        lines.append("目前已建立第一個可比較基準；下一次問進度時會只列真正的新變化。")
+    else:
+        localized = localized_changes(changes.get("changes") or [])
+        if localized:
+            lines.append("自上次檢查後：" + "；".join(localized) + "。")
+        else:
+            lines.append("自上次檢查以來沒有新變更。")
+
+    open_items: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+    for item in recent_items:
+        if not isinstance(item, dict) or str(item.get("state") or "") != "open":
+            continue
+        kind = str(item.get("kind") or "")
+        try:
+            number = int(item.get("number") or 0)
+        except (TypeError, ValueError):
+            continue
+        if kind not in {"pull_request", "issue"} or number <= 0:
+            continue
+        key = (kind, number)
+        if key in seen:
+            continue
+        seen.add(key)
+        open_items.append(item)
+    if open_items:
+        parts = []
+        for item in open_items[:4]:
+            kind = str(item.get("kind"))
+            number = int(item.get("number"))
+            item_label = "PR" if kind == "pull_request" else "Issue"
+            title = monitor.truncate(str(item.get("title") or ""), 90)
+            parts.append(f"{item_label} #{number}" + (f" {title}" if title else ""))
+            source = f"{kind}:#{number}"
+            if source in allowed:
+                sources.append(source)
+        lines.append("目前 open：" + "；".join(parts) + "。")
+    else:
+        lines.append("目前沒有 open PR 或 Issue。")
+
+    workflows = packet.get("latestWorkflows")
+    workflows = workflows if isinstance(workflows, list) else []
+    if workflows and isinstance(workflows[0], dict):
+        latest = workflows[0]
+        conclusion = str(latest.get("conclusion") or "")
+        if conclusion and conclusion not in {"success", "skipped"}:
+            name = str(latest.get("name") or "workflow")
+            lines.append(f"最新 workflow「{name}」結果是 {conclusion}。")
+            if not next_step:
+                next_step = f"檢查 workflow「{name}」的失敗步驟。"
+            waiting_on = waiting_on or f"等待「{name}」恢復成功"
+            workflow_id = latest.get("id")
+            source = f"workflow:{workflow_id}"
+            if workflow_id and source in allowed:
+                sources.append(source)
+
+    deduped_sources = list(dict.fromkeys(sources))
+    if not deduped_sources:
+        return None
+    lines.append("")
+    lines.append("參考來源：")
+    lines.extend(f"- {item}" for item in deduped_sources[:8])
+    answer = monitor.truncate("\n".join(lines), 4_500)
+    return "answered", answer, next_step, waiting_on
 
 
 def next_agent_state(
@@ -697,28 +918,42 @@ def answer_question(
         repo_config,
         github,
     )
-    result, content = monitor.request_deepseek(
-        os.environ.get("DEEPSEEK_API_KEY", ""),
-        os.environ.get("DEEPSEEK_MODEL", "deepseek-chat"),
-        [
-            {"role": "system", "content": QUESTION_SYSTEM_PROMPT},
-            {"role": "user", "content": json.dumps(packet, ensure_ascii=False)},
-        ],
-    )
     try:
-        answer = monitor.parse_json_object(content)
-    except ValueError:
-        _, answer = monitor.repair_deepseek_json(
+        result, content = monitor.request_deepseek(
             os.environ.get("DEEPSEEK_API_KEY", ""),
             os.environ.get("DEEPSEEK_MODEL", "deepseek-chat"),
-            content,
+            [
+                {"role": "system", "content": QUESTION_SYSTEM_PROMPT},
+                {"role": "user", "content": json.dumps(packet, ensure_ascii=False)},
+            ],
         )
-        result = {"usage": {"repair": True}}
-    print(
-        f"question_answered product={product} usage={json.dumps(result.get('usage', {}))}",
-        flush=True,
-    )
-    status, message, next_step, waiting_on = normalize_answer(answer, allowed)
+        try:
+            answer = monitor.parse_json_object(content)
+        except ValueError:
+            _, answer = monitor.repair_deepseek_json(
+                os.environ.get("DEEPSEEK_API_KEY", ""),
+                os.environ.get("DEEPSEEK_MODEL", "deepseek-chat"),
+                content,
+            )
+            result = {"usage": {"repair": True}}
+        print(
+            f"question_answered product={product} usage={json.dumps(result.get('usage', {}))}",
+            flush=True,
+        )
+        status, message, next_step, waiting_on = normalize_answer(answer, allowed)
+    except Exception as exc:
+        fallback = grounded_status_answer(packet) if is_status_question(payload["question"]) else None
+        if fallback is None:
+            raise
+        status, message, next_step, waiting_on = fallback
+        print(f"question_model_fallback product={product} error={exc}", flush=True)
+
+    if status == "insufficient" and is_status_question(payload["question"]):
+        fallback = grounded_status_answer(packet)
+        if fallback is not None:
+            status, message, next_step, waiting_on = fallback
+            print(f"question_grounded_fallback product={product}", flush=True)
+
     state = next_agent_state(
         product,
         payload["question"],
