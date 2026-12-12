@@ -474,13 +474,16 @@
           "bodyHash": "9bc82bb42d01b2203d89a32d41b6b664bf6d8a33de2b89ef330dc3a862d481a0",
           "headSha": null,
           "seenCommentIds": [
-            7530916192
+            7530916192,
+            7659759775
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
           "lastInternalReviewIncompleteAt": "2026-12-08T21:02:14Z",
-          "lastProcessedAt": "2026-12-08T21:02:14Z",
-          "lastDecision": "insufficient"
+          "lastProcessedAt": "2026-12-12T21:02:50Z",
+          "lastDecision": "insufficient",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/issues/39#issuecomment-7659796673",
+          "lastEvidenceRequestHash": "d1e91c9e8306476aad901a90076d98d3d72ebdc0ec851f76da13099612068d88"
         },
         "pr:41": {
           "bodyHash": null,
@@ -493,25 +496,28 @@
           "bodyHash": "8ad82a5bd4e4df46f94272ed000d1dea02f39ddc13b582e3fbfdade15e69db48",
           "headSha": null,
           "seenCommentIds": [
-            7616449281
+            7616449281,
+            7659759493
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "lastInternalReviewIncompleteAt": "2026-12-11T10:02:24Z",
-          "lastProcessedAt": "2026-12-11T10:02:24Z",
+          "lastInternalReviewIncompleteAt": "2026-12-12T21:03:14Z",
+          "lastProcessedAt": "2026-12-12T21:03:14Z",
           "lastDecision": "insufficient"
         },
         "issue:43": {
           "bodyHash": "2d8f878f7c2dcde9b20554b26004c5bbaeff8131d8e4e0dbeab93d1a107fb131",
           "headSha": null,
           "seenCommentIds": [
-            7616449740
+            7616449740,
+            7616811751,
+            7659761432
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/issues/43#issuecomment-7616811751",
-          "lastNeedsChangesHash": "4feaa5802a238e1d4011c2e35dc14e45966d8ef8d1fa26bffbafaa1c4aaabefb",
-          "lastProcessedAt": "2026-12-11T10:01:54Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/issues/43#issuecomment-7659790078",
+          "lastNeedsChangesHash": "7c69a2722aab5f97e94baeae4a49cc9023529a497eeef6c8e7ef3b3941094c34",
+          "lastProcessedAt": "2026-12-12T21:02:25Z",
           "lastDecision": "needs_changes"
         },
         "pr:44": {
@@ -734,6 +740,13 @@
           "lastDecision": "insufficient"
         },
         "pr:10": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:11": {
           "bodyHash": null,
           "headSha": null,
           "seenCommentIds": [],
