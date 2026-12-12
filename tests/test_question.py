@@ -157,7 +157,7 @@ class QuestionTests(unittest.TestCase):
         }
         status, answer, _, _ = question.grounded_status_answer(packet)
         self.assertEqual(status, "answered")
-        self.assertIn("目前沒有 open PR 或 Issue", answer)
+        self.assertIn("目前 Open PR：0；Open Issue：0", answer)
 
     def test_answer_question_uses_packet_for_status_without_deepseek(self):
         sha = "c" * 40

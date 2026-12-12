@@ -840,6 +840,13 @@ def grounded_status_answer(
             continue
         seen.add(key)
         open_items.append(item)
+    pull_requests = [
+        item for item in open_items if str(item.get("kind")) == "pull_request"
+    ]
+    issues = [item for item in open_items if str(item.get("kind")) == "issue"]
+    lines.append(
+        f"目前 Open PR：{len(pull_requests)}；Open Issue：{len(issues)}。"
+    )
     if open_items:
         parts = []
         for item in open_items[:4]:
@@ -851,9 +858,8 @@ def grounded_status_answer(
             source = f"{kind}:#{number}"
             if source in allowed:
                 sources.append(source)
-        lines.append("目前 open：" + "；".join(parts) + "。")
-    else:
-        lines.append("目前沒有 open PR 或 Issue。")
+        if parts:
+            lines.append("目前 open：" + "；".join(parts) + "。")
 
     workflows = packet.get("latestWorkflows")
     workflows = workflows if isinstance(workflows, list) else []
