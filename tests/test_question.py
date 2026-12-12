@@ -2,6 +2,7 @@ import importlib.util
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "question.py"
@@ -138,6 +139,69 @@ class QuestionTests(unittest.TestCase):
         self.assertIn("health:https://example.test/health", answer)
         self.assertEqual(next_step, "")
         self.assertEqual(waiting_on, "")
+
+    def test_grounded_status_answer_reports_no_open_items_explicitly(self):
+        sha = "b" * 40
+        packet = {
+            "product": "FYM",
+            "question": "現在版本與 open PR/Issue 是什麼？",
+            "health": {"ok": True, "commitSha": sha},
+            "recentCommits": [{"sha": sha, "message": "latest change"}],
+            "recentItems": [],
+            "changesSinceLastCheck": {"firstCheck": False, "changes": []},
+            "latestWorkflows": [],
+            "sourceReferences": [
+                "health:https://example.test/health",
+                f"commit:{sha}",
+            ],
+        }
+        status, answer, _, _ = question.grounded_status_answer(packet)
+        self.assertEqual(status, "answered")
+        self.assertIn("目前沒有 open PR 或 Issue", answer)
+
+    def test_answer_question_uses_packet_for_status_without_deepseek(self):
+        sha = "c" * 40
+        packet = {
+            "product": "FYM",
+            "question": "現在版本是什麼？",
+            "health": {"ok": True, "commitSha": sha},
+            "recentCommits": [{"sha": sha, "message": "latest change"}],
+            "recentItems": [],
+            "changesSinceLastCheck": {"firstCheck": False, "changes": []},
+            "latestWorkflows": [],
+            "sourceReferences": [
+                "health:https://example.test/health",
+                f"commit:{sha}",
+            ],
+        }
+        payload = {
+            "requestId": "d" * 32,
+            "question": "現在版本是什麼？",
+            "product": "fymb",
+            "history": [],
+            "agentState": {},
+        }
+        repos = [
+            {
+                "name": "chronoschou/fymb",
+                "product": "FYM",
+                "default_branch": "main",
+                "health_url": "https://example.test/health",
+                "health_mode": "http",
+            }
+        ]
+        with (
+            patch.object(question.monitor, "load_config", return_value=(None, repos)),
+            patch.object(question, "build_packet", return_value=(packet, set(packet["sourceReferences"]))),
+            patch.object(
+                question.monitor,
+                "request_deepseek",
+                side_effect=AssertionError("status questions must not call DeepSeek"),
+            ),
+        ):
+            status, answer, _ = question.answer_question(payload, object())
+        self.assertEqual(status, "answered")
+        self.assertIn(f"commit:{sha}", answer)
 
     def test_target_uses_explicit_number_then_previous_focus(self):
         state = {

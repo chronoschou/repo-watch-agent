@@ -736,6 +736,7 @@ def grounded_status_answer(
     targeted = targeted if isinstance(targeted, dict) else None
     changes = packet.get("changesSinceLastCheck")
     changes = changes if isinstance(changes, dict) else {}
+    question = str(packet.get("question") or "")
 
     head = ""
     if recent_commits and isinstance(recent_commits[0], dict):
@@ -788,6 +789,39 @@ def grounded_status_answer(
             lines.append("自上次檢查後：" + "；".join(localized) + "。")
         else:
             lines.append("自上次檢查以來沒有新變更。")
+
+    if re.search(r"最近|改了什麼|變更|commit", question, re.IGNORECASE):
+        commit_parts = []
+        for commit in recent_commits[:3]:
+            if not isinstance(commit, dict):
+                continue
+            sha = str(commit.get("sha") or "")
+            headline = str(commit.get("message") or "").splitlines()[0]
+            headline = monitor.truncate(headline, 90)
+            if not sha or not headline:
+                continue
+            commit_parts.append(f"{sha[:12]} {headline}")
+            source = f"commit:{sha}"
+            if source in allowed:
+                sources.append(source)
+        if commit_parts:
+            lines.append("最近 main commits：" + "；".join(commit_parts) + "。")
+
+    if targeted and targeted.get("number"):
+        kind = str(targeted.get("kind") or "")
+        if kind in {"pull_request", "issue"}:
+            item_label = "PR" if kind == "pull_request" else "Issue"
+            number = int(targeted["number"])
+            state = str(targeted.get("state") or "unknown")
+            title = monitor.truncate(str(targeted.get("title") or ""), 90)
+            lines.append(
+                f"目前聚焦 {item_label} #{number}，狀態 {state}"
+                + (f"：{title}" if title else "")
+                + "。"
+            )
+            source = f"{kind}:#{number}"
+            if source in allowed:
+                sources.append(source)
 
     open_items: list[dict[str, Any]] = []
     seen: set[tuple[str, int]] = set()
@@ -918,6 +952,25 @@ def answer_question(
         repo_config,
         github,
     )
+    grounded = (
+        grounded_status_answer(packet)
+        if is_status_question(payload["question"])
+        else None
+    )
+    if grounded is not None:
+        status, message, next_step, waiting_on = grounded
+        print(f"question_status_deterministic product={product}", flush=True)
+        state = next_agent_state(
+            product,
+            payload["question"],
+            message,
+            next_step,
+            waiting_on,
+            payload["agentState"],
+            packet,
+        )
+        return status, message, state
+
     try:
         result, content = monitor.request_deepseek(
             os.environ.get("DEEPSEEK_API_KEY", ""),
@@ -947,12 +1000,6 @@ def answer_question(
             raise
         status, message, next_step, waiting_on = fallback
         print(f"question_model_fallback product={product} error={exc}", flush=True)
-
-    if status == "insufficient" and is_status_question(payload["question"]):
-        fallback = grounded_status_answer(packet)
-        if fallback is not None:
-            status, message, next_step, waiting_on = fallback
-            print(f"question_grounded_fallback product={product}", flush=True)
 
     state = next_agent_state(
         product,
