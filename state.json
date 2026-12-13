@@ -528,7 +528,7 @@
           "seenReviewCommentIds": []
         },
         "pr:46": {
-          "bodyHash": "e9e11c237ba9684eaebca8763a1f12ab500625887b82e0f588c7ebf10e16f044",
+          "bodyHash": "e96be1526603084839db45dc0fe96254b371f62c7dd83e685f0717e50b809a4f",
           "headSha": "ffab0de753b33c6e2caa16a5958d234c3efa6a3f",
           "seenCommentIds": [
             7638584840
@@ -537,12 +537,12 @@
           "seenReviewCommentIds": [],
           "lastReviewNeededSha": "ffab0de753b33c6e2caa16a5958d234c3efa6a3f",
           "lastAlertChannel": "line-review-needed",
-          "lastInternalReviewIncompleteAt": "2026-12-12T04:31:41Z",
-          "lastProcessedAt": "2026-12-12T04:31:41Z",
+          "lastInternalReviewIncompleteAt": "2026-12-13T09:01:56Z",
+          "lastProcessedAt": "2026-12-13T09:01:56Z",
           "lastDecision": "insufficient"
         },
         "pr:45": {
-          "bodyHash": "3fa173fb9a2ac8e9297652b53c3420424cc55ebb95cdb9e9bfb51735d6985112",
+          "bodyHash": "53305bf069c3b2626896ff206a7e2379f70588d77cdf069986129edd0cf9ed4b",
           "headSha": "9d8cff75c71a0284e70c764b21605c15d2943ab3",
           "seenCommentIds": [
             7638574910
@@ -551,8 +551,8 @@
           "seenReviewCommentIds": [],
           "lastReviewNeededSha": "9d8cff75c71a0284e70c764b21605c15d2943ab3",
           "lastAlertChannel": "line-review-needed",
-          "lastInternalReviewIncompleteAt": "2026-12-12T04:31:52Z",
-          "lastProcessedAt": "2026-12-12T04:31:52Z",
+          "lastInternalReviewIncompleteAt": "2026-12-13T09:02:08Z",
+          "lastProcessedAt": "2026-12-13T09:02:08Z",
           "lastDecision": "insufficient"
         },
         "pr:47": {
@@ -1673,11 +1673,17 @@
           "seenReviewCommentIds": []
         },
         "pr:68": {
-          "bodyHash": null,
-          "headSha": null,
-          "seenCommentIds": [],
+          "bodyHash": "63fde80bfa68e703fae75ba7f094779fb92fd874864c406031cceb046ebb6de7",
+          "headSha": "12c07a40886d750ae015a357fd3744658368e6fd",
+          "seenCommentIds": [
+            7612173262,
+            7669082822
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastInternalReviewIncompleteAt": "2026-12-13T09:03:44Z",
+          "lastProcessedAt": "2026-12-13T09:03:44Z",
+          "lastDecision": "insufficient"
         },
         "issue:69": {
           "bodyHash": "37e5b3c6f19dc0a673e8ae5bade332d5c2ba8a0d8b09e36a3a32b455041bb709",
@@ -1727,6 +1733,27 @@
           "seenReviewCommentIds": []
         },
         "pr:75": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "pr:78": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "issue:76": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
+        },
+        "issue:77": {
           "bodyHash": null,
           "headSha": null,
           "seenCommentIds": [],
