@@ -1570,11 +1570,17 @@
           "seenReviewCommentIds": []
         },
         "issue:59": {
-          "bodyHash": null,
+          "bodyHash": "ba0c28bc2f44ad2330bc6582a20e922e5897cf7be291997ae14ca7ae19dccca4",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7669082578
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastReplyUrl": "https://github.com/chronoschou/Zenisis/issues/59#issuecomment-7669837239",
+          "lastEvidenceRequestHash": "d1cd8b89c99a19024e1738d51bd6c3499e89f3003fe4e9187100d9380bb89310",
+          "lastProcessedAt": "2026-12-13T09:34:26Z",
+          "lastDecision": "insufficient"
         },
         "issue:57": {
           "bodyHash": null,
