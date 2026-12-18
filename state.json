@@ -585,11 +585,22 @@
           "lastDecision": "insufficient"
         },
         "issue:50": {
-          "bodyHash": null,
+          "bodyHash": "a5dc0e5ad8ddc2722814b364582e1c9e86898998baf0b19cf99a069e3e27d2d0",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7757268777,
+            7796566140,
+            7798638399,
+            7798895985,
+            7799506263,
+            7799782811
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/issues/50#issuecomment-7831871129",
+          "lastEvidenceRequestHash": "2218380d91403d7d7ce30b944f36a2238ce0808274b688fdc597b557def8fac2",
+          "lastProcessedAt": "2026-12-18T06:03:03Z",
+          "lastDecision": "insufficient"
         },
         "issue:53": {
           "bodyHash": null,
@@ -620,11 +631,21 @@
           "seenReviewCommentIds": []
         },
         "issue:54": {
-          "bodyHash": null,
+          "bodyHash": "f7d4b5effceea9b86501ca2e5482888a24d3ea7c58e8aa68513938a02350ecdc",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7799535562,
+            7799859198,
+            7800263235,
+            7802669680,
+            7803066010
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/issues/54#issuecomment-7831865337",
+          "lastEvidenceRequestHash": "48c91e0ef86fe77bbcea66ebbe49182aaf2dc58c75c9d9dbb2658dae2d28e487",
+          "lastProcessedAt": "2026-12-18T06:02:43Z",
+          "lastDecision": "insufficient"
         },
         "issue:55": {
           "bodyHash": null,
@@ -648,11 +669,18 @@
           "seenReviewCommentIds": []
         },
         "pr:59": {
-          "bodyHash": null,
-          "headSha": null,
-          "seenCommentIds": [],
+          "bodyHash": "70c8f28257fb2fcf067a1cb99ffac211a470086327086a1439f71cb6a785078c",
+          "headSha": "5f4c805f7ab8e00729ce8cb2654f3ed5fef52e3e",
+          "seenCommentIds": [
+            7814033388
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastReviewNeededSha": "5f4c805f7ab8e00729ce8cb2654f3ed5fef52e3e",
+          "lastAlertChannel": "line-review-needed",
+          "lastInternalReviewIncompleteAt": "2026-12-18T06:02:18Z",
+          "lastProcessedAt": "2026-12-18T06:02:18Z",
+          "lastDecision": "insufficient"
         }
       },
       "health": {
@@ -1852,6 +1880,7 @@
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
+        50236288352,
         50232533592,
         50231823070,
         50229066623,
@@ -1860,8 +1889,7 @@
         50214369476,
         50209119215,
         50208484897,
-        50180741769,
-        50178130536
+        50180741769
       ]
     }
   },
