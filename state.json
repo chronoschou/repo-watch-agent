@@ -638,28 +638,40 @@
             7799859198,
             7800263235,
             7802669680,
-            7803066010
+            7803066010,
+            7831865337,
+            7832196278
           ],
           "seenReviewIds": [],
           "seenReviewCommentIds": [],
-          "lastReplyUrl": "https://github.com/chronoschou/fymb/issues/54#issuecomment-7831865337",
-          "lastEvidenceRequestHash": "48c91e0ef86fe77bbcea66ebbe49182aaf2dc58c75c9d9dbb2658dae2d28e487",
-          "lastProcessedAt": "2026-12-18T06:02:43Z",
+          "lastReplyUrl": "https://github.com/chronoschou/fymb/issues/54#issuecomment-7832337915",
+          "lastEvidenceRequestHash": "d1cb9c0c321c4cc7c94733c49dc6371f082e58f4c89e863d15d4c3a98efbfc38",
+          "lastProcessedAt": "2026-12-18T06:28:16Z",
           "lastDecision": "insufficient"
         },
         "issue:55": {
-          "bodyHash": null,
+          "bodyHash": "1bfcbef2057f754a134b0833a67e1b14940c6bc4ca7a94fa800858db83fb2b46",
           "headSha": null,
-          "seenCommentIds": [],
+          "seenCommentIds": [
+            7832207206
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastInternalReviewIncompleteAt": "2026-12-18T06:27:36Z",
+          "lastProcessedAt": "2026-12-18T06:27:36Z",
+          "lastDecision": "insufficient"
         },
         "pr:56": {
-          "bodyHash": null,
-          "headSha": null,
-          "seenCommentIds": [],
+          "bodyHash": "8836425bab0b10f512b303bb29c106dca5a89052cbe98f9631ca8534d00128a5",
+          "headSha": "7a3f87ef0f51383effbe1f5ced034993709ccb21",
+          "seenCommentIds": [
+            7832206333
+          ],
           "seenReviewIds": [],
-          "seenReviewCommentIds": []
+          "seenReviewCommentIds": [],
+          "lastInternalReviewIncompleteAt": "2026-12-18T06:27:51Z",
+          "lastProcessedAt": "2026-12-18T06:27:51Z",
+          "lastDecision": "insufficient"
         },
         "issue:58": {
           "bodyHash": null,
@@ -1876,7 +1888,7 @@
       "health": {
         "ok": true,
         "httpStatus": 200,
-        "commitSha": "329f1ae57f34",
+        "commitSha": "9dc53d961710",
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
