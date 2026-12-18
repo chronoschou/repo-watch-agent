@@ -1848,7 +1848,7 @@
       "health": {
         "ok": true,
         "httpStatus": 200,
-        "commitSha": "9013b664256d",
+        "commitSha": "edd675974ee8",
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
