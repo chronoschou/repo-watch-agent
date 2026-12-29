@@ -5,6 +5,7 @@
   "compatibility_date": "2026-11-27",
   "workers_dev": true,
   "no_bundle": true,
+  "ai": { "binding": "AI" },
   "kv_namespaces": [
     {
       "binding": "APPROVALS",
@@ -15,7 +16,7 @@
     "GITHUB_DISPATCH_REPO": "chronoschou/repo-watch-agent"
   },
   "triggers": {
-    "crons": ["*/30 * * * *"]
+    "crons": ["*/30 * * * *", "*/5 * * * *"]
   },
   "observability": {
     "enabled": true

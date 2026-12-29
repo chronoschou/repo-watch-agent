@@ -1,5 +1,12 @@
+import { flushOutbox, handleGroupEvent, processCustomerMessages, relayResults } from "./customer.ts";
+import { complete, REPO_WATCH_CAP, type Message } from "./llm.ts";
+
 type Env = {
 	APPROVALS: KVNamespace;
+	AI?: { run(model: string, input: unknown): Promise<unknown> };
+	GROQ_API_KEY?: string;
+	LINE_CUSTOMER_GROUP_ID?: string;
+	FYMB_ISSUES_TOKEN?: string;
 	GITHUB_DISPATCH_REPO: string;
 	GITHUB_DISPATCH_TOKEN: string;
 	LINE_CHANNEL_ACCESS_TOKEN: string;
@@ -697,8 +704,12 @@ async function handleLineWebhook(request: Request, env: Env): Promise<Response> 
 	}
 	for (const event of payload.events || []) {
 		const source = (event.source || {}) as Record<string, unknown>;
-		// 群組和聊天室一律不處理、不出聲：回覆會讓群組裡的客戶看到。
-		if (source.type === "group" || source.type === "room") continue;
+		// 群組和聊天室絕不回覆：回覆會讓群組裡的客戶看到。只有指定的客戶群組會被記錄。
+		if (source.type === "group") {
+			await handleGroupEvent(env, event);
+			continue;
+		}
+		if (source.type === "room") continue;
 		const userId = typeof source.userId === "string" ? source.userId : "";
 		const replyToken =
 			typeof event.replyToken === "string" ? event.replyToken : "";
@@ -755,6 +766,27 @@ async function handleResult(request: Request, env: Env): Promise<Response> {
 	return json({ ok: true });
 }
 
+async function handleLlm(request: Request, env: Env): Promise<Response> {
+	const body = await request.text();
+	if (body.length > 512 * 1024) return json({ ok: false, error: "invalid_body" }, 413);
+	const signature = request.headers.get("x-monitor-signature") || "";
+	if (!(await verifyMonitorSignature(body, signature, env.MONITOR_SHARED_SECRET))) {
+		return json({ ok: false, error: "unauthorized" }, 401);
+	}
+	let messages: Message[] = [];
+	try {
+		const value = JSON.parse(body) as { messages?: Message[] };
+		messages = (value.messages || []).filter(
+			(item) => typeof item?.role === "string" && typeof item?.content === "string",
+		);
+	} catch {
+		return json({ ok: false, error: "invalid_json" }, 400);
+	}
+	if (!messages.length) return json({ ok: false, error: "invalid_payload" }, 400);
+	const result = await complete(env, messages, REPO_WATCH_CAP);
+	return result ? json({ ok: true, ...result }) : json({ ok: false, error: "model_unavailable" }, 503);
+}
+
 export default {
 	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
@@ -770,6 +802,9 @@ export default {
 		if (request.method === "POST" && url.pathname === "/github/question") {
 			return handleQuestionFetch(request, env);
 		}
+		if (request.method === "POST" && url.pathname === "/llm") {
+			return handleLlm(request, env);
+		}
 		if (request.method === "POST" && url.pathname === "/github/answer") {
 			return handleQuestionAnswer(request, env);
 		}
@@ -784,7 +819,21 @@ export default {
 		}
 		return json({ ok: false, error: "not_found" }, 404);
 	},
-	async scheduled(_controller, env, ctx): Promise<void> {
+	async scheduled(controller, env, ctx): Promise<void> {
+		if (controller.cron !== "*/30 * * * *") {
+			ctx.waitUntil(
+				(async () => {
+					for (const step of [processCustomerMessages, flushOutbox, relayResults]) {
+						try {
+							await step(env);
+						} catch (error) {
+							console.error("customer_step_failed", (error as Error).message);
+						}
+					}
+				})(),
+			);
+			return;
+		}
 		ctx.waitUntil(
 			dispatchGithubEvent(env, "repo_watch_schedule", {
 				source: "cloudflare-cron",

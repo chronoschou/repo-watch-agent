@@ -1022,7 +1022,11 @@ def answer_question(
         )
         status, message, next_step, waiting_on = normalize_answer(answer, allowed)
     except Exception as exc:
-        fallback = grounded_status_answer(packet) if is_status_question(payload["question"]) else None
+        fallback = (
+            grounded_status_answer(packet)
+            if isinstance(exc, monitor.ModelUnavailable) or is_status_question(payload["question"])
+            else None
+        )
         if fallback is None:
             raise
         status, message, next_step, waiting_on = fallback

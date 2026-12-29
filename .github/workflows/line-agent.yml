@@ -19,6 +19,7 @@ jobs:
       CROSS_REPO_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
       DEEPSEEK_API_KEY: ${{ secrets.DK_API }}
       DEEPSEEK_MODEL: deepseek-chat
+      DEEPSEEK_ENABLED: ${{ vars.DEEPSEEK_ENABLED }}
       LINE_APPROVAL_URL: ${{ vars.LINE_APPROVAL_URL }}
       MONITOR_SHARED_SECRET: ${{ secrets.MONITOR_SHARED_SECRET }}
       QUESTION_PAYLOAD: ${{ toJSON(github.event.client_payload) }}

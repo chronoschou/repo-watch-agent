@@ -68,6 +68,7 @@ jobs:
       CENTRAL_GITHUB_TOKEN: ${{ github.token }}
       DEEPSEEK_API_KEY: ${{ secrets.DK_API }}
       DEEPSEEK_MODEL: deepseek-chat
+      DEEPSEEK_ENABLED: ${{ vars.DEEPSEEK_ENABLED }}
       LINE_APPROVAL_URL: ${{ vars.LINE_APPROVAL_URL }}
       MONITOR_SHARED_SECRET: ${{ secrets.MONITOR_SHARED_SECRET }}
       WATCH_EVENT_NAME: ${{ github.event.action == 'repo_watch_schedule' && 'schedule' || github.event_name }}

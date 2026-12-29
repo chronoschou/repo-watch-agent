@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 
@@ -882,11 +882,39 @@ def build_model_packet(
     return packet, code_meta
 
 
+class ModelUnavailable(RuntimeError):
+    """免費模型全部用不了，且 DeepSeek 未啟用或沒額度。工作留到下一輪。"""
+
+
+def request_free_model(messages: list[dict[str, str]]) -> str:
+    url = os.environ.get("LINE_APPROVAL_URL", "").strip()
+    secret = os.environ.get("MONITOR_SHARED_SECRET", "")
+    if not url or not secret:
+        return ""
+    parsed = urlsplit(url)
+    try:
+        result = post_signed_json(
+            f"{parsed.scheme}://{parsed.netloc}/llm",
+            secret,
+            {"messages": messages},
+        )
+    except (RuntimeError, OSError, ValueError) as exc:
+        print(f"free_model_unavailable {type(exc).__name__}", flush=True)
+        return ""
+    return str(result.get("content", "")).strip()
+
+
 def request_deepseek(
     api_key: str,
     model: str,
     messages: list[dict[str, str]],
 ) -> tuple[dict[str, Any], str]:
+    """免費模型優先；DeepSeek 只在 DEEPSEEK_ENABLED=1 時當最後選項。"""
+    content = request_free_model(messages)
+    if content:
+        return {"usage": {}}, content
+    if not api_key or os.environ.get("DEEPSEEK_ENABLED") != "1":
+        raise ModelUnavailable("no free model available")
     payload = {
         "model": model,
         "messages": messages,
@@ -909,6 +937,8 @@ def request_deepseek(
             result = json.loads(response.read())
     except HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
+        if exc.code == 402:
+            raise ModelUnavailable("DeepSeek balance exhausted") from exc
         raise RuntimeError(f"DeepSeek API {exc.code}: {truncate(body, 1_000)}") from exc
     content = ((result.get("choices") or [{}])[0].get("message") or {}).get(
         "content", ""
@@ -1795,8 +1825,6 @@ def run_monitor(
     if not state.get("bootstrapAt"):
         raise RuntimeError("state.json has no baseline; run --bootstrap first")
     api_key = os.environ.get("DEEPSEEK_API_KEY", "")
-    if not api_key:
-        raise RuntimeError("DEEPSEEK_API_KEY is missing")
     model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
     current = now_utc()
     processed = 0
@@ -1819,6 +1847,12 @@ def run_monitor(
             try:
                 process_work(github, central, api_key, model, repo_config, value)
                 processed += 1
+            except ModelUnavailable:
+                deferred.append(value)
+                print(
+                    f"deferred_no_model {repo_config['name']} #{value['details']['number']}",
+                    flush=True,
+                )
             except Exception as exc:
                 errors.append(
                     f"{repo_config['name']} #{value['details']['number']}: {exc}"
@@ -1847,8 +1881,6 @@ def run_recheck(
     if not state.get("bootstrapAt"):
         raise RuntimeError("state.json has no baseline; run --bootstrap first")
     api_key = os.environ.get("DEEPSEEK_API_KEY", "")
-    if not api_key:
-        raise RuntimeError("DEEPSEEK_API_KEY is missing")
     section = repo_state(state, repo_config["name"])
     work = forced_work(github, repo_config["name"], number, section)
     process_work(
