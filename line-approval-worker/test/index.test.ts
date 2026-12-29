@@ -152,3 +152,11 @@ it("verifies LINE signatures", async () => {
 	expect(await verifyLineSignature(body, signature, secret)).toBe(true);
 	expect(await verifyLineSignature(body, "bad", secret)).toBe(false);
 });
+
+it("rejects unsigned question fetches", async () => {
+	const response = await SELF.fetch("https://example.com/github/question", {
+		method: "POST",
+		body: JSON.stringify({ requestId: "a".repeat(32) }),
+	});
+	expect(response.status).toBe(401);
+});

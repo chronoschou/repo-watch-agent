@@ -92,6 +92,27 @@ def parse_payload(raw: str) -> dict[str, Any]:
     }
 
 
+def fetch_payload(raw: str) -> str:
+    """事件只帶 requestId（Actions 紀錄是公開的）；問題與對話向 Worker 簽章取回。"""
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError:
+        return raw
+    if not isinstance(value, dict) or "question" in value:
+        return raw
+    notify_url = os.environ.get("LINE_APPROVAL_URL", "").strip()
+    secret = os.environ.get("MONITOR_SHARED_SECRET", "")
+    if not notify_url or not secret:
+        raise RuntimeError("LINE answer callback is not configured")
+    parsed = urlsplit(notify_url)
+    result = monitor.post_signed_json(
+        f"{parsed.scheme}://{parsed.netloc}/github/question",
+        secret,
+        {"requestId": str(value.get("requestId", ""))},
+    )
+    return json.dumps(result.get("question") or {})
+
+
 def select_product(question: str, requested: str) -> str | None:
     if requested in PRODUCTS:
         return requested
@@ -1005,7 +1026,7 @@ def answer_question(
         if fallback is None:
             raise
         status, message, next_step, waiting_on = fallback
-        print(f"question_model_fallback product={product} error={exc}", flush=True)
+        print(f"question_model_fallback product={product} error={type(exc).__name__}", flush=True)
 
     state = next_agent_state(
         product,
@@ -1044,13 +1065,14 @@ def callback(
 
 
 def main() -> int:
-    payload = parse_payload(os.environ.get("QUESTION_PAYLOAD", ""))
+    payload = parse_payload(fetch_payload(os.environ.get("QUESTION_PAYLOAD", "")))
     agent_state = payload["agentState"]
     try:
         github = monitor.GitHubAPI(os.environ.get("CROSS_REPO_TOKEN", ""))
         status, message, agent_state = answer_question(payload, github)
     except Exception as exc:
-        print(f"question_failed: {exc}", flush=True)
+        # 只印錯誤類型：訊息本文可能帶出問題內容。
+        print(f"question_failed: {type(exc).__name__}", flush=True)
         status = "error"
         message = "這次查詢沒有完成，沒有產生產品結論。請稍後再問一次。"
     callback(payload["requestId"], status, message, agent_state)

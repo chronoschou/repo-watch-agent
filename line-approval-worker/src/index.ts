@@ -589,19 +589,16 @@ async function handleLineText(
 			requestId,
 			product,
 			question: parsed.question,
+			history: history.slice(-6),
+			agentState,
 			userId,
 			createdAt: now,
 		}),
 		{ expirationTtl: QUESTION_TTL_SECONDS },
 	);
 	try {
-		await dispatchGithubEvent(env, "line_question", {
-			requestId,
-			product,
-			question: parsed.question,
-			history: history.slice(-6),
-			agentState,
-		});
+		// 只傳編號：這個 payload 會印在公開 repo 的 Actions 紀錄裡。內容由 Actions 帶簽章來取。
+		await dispatchGithubEvent(env, "line_question", { requestId });
 		await replyLine(
 			env,
 			replyToken,
@@ -612,6 +609,26 @@ async function handleLineText(
 		await env.APPROVALS.delete(`question:${requestId}`);
 		await replyLine(env, replyToken, "目前無法把問題送到查詢工作流，這次沒有開始查。");
 	}
+}
+
+async function handleQuestionFetch(request: Request, env: Env): Promise<Response> {
+	const body = await bodyWithLimit(request);
+	if (body === null) return json({ ok: false, error: "invalid_body" }, 413);
+	const signature = request.headers.get("x-monitor-signature") || "";
+	if (!(await verifyMonitorSignature(body, signature, env.MONITOR_SHARED_SECRET))) {
+		return json({ ok: false, error: "unauthorized" }, 401);
+	}
+	let requestId = "";
+	try {
+		requestId = String((JSON.parse(body) as { requestId?: unknown }).requestId || "");
+	} catch {
+		return json({ ok: false, error: "invalid_json" }, 400);
+	}
+	if (!/^[0-9a-f]{32}$/.test(requestId)) return json({ ok: false, error: "invalid_payload" }, 400);
+	const raw = await env.APPROVALS.get(`question:${requestId}`);
+	if (!raw) return json({ ok: false, error: "question_not_found" }, 404);
+	const { userId: _userId, ...question } = JSON.parse(raw) as Record<string, unknown>;
+	return json({ ok: true, question });
 }
 
 async function handleQuestionAnswer(request: Request, env: Env): Promise<Response> {
@@ -680,6 +697,8 @@ async function handleLineWebhook(request: Request, env: Env): Promise<Response> 
 	}
 	for (const event of payload.events || []) {
 		const source = (event.source || {}) as Record<string, unknown>;
+		// 群組和聊天室一律不處理、不出聲：回覆會讓群組裡的客戶看到。
+		if (source.type === "group" || source.type === "room") continue;
 		const userId = typeof source.userId === "string" ? source.userId : "";
 		const replyToken =
 			typeof event.replyToken === "string" ? event.replyToken : "";
@@ -747,6 +766,9 @@ export default {
 		}
 		if (request.method === "POST" && url.pathname === "/github/result") {
 			return handleResult(request, env);
+		}
+		if (request.method === "POST" && url.pathname === "/github/question") {
+			return handleQuestionFetch(request, env);
 		}
 		if (request.method === "POST" && url.pathname === "/github/answer") {
 			return handleQuestionAnswer(request, env);
