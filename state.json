@@ -712,6 +712,13 @@
           "lastInternalReviewIncompleteAt": "2026-12-18T06:02:18Z",
           "lastProcessedAt": "2026-12-18T06:02:18Z",
           "lastDecision": "insufficient"
+        },
+        "issue:60": {
+          "bodyHash": null,
+          "headSha": null,
+          "seenCommentIds": [],
+          "seenReviewIds": [],
+          "seenReviewCommentIds": []
         }
       },
       "health": {
@@ -1912,20 +1919,20 @@
       "health": {
         "ok": true,
         "httpStatus": 200,
-        "commitSha": "3051c358a172",
+        "commitSha": "d6c55adc5b96",
         "deployment": "cloudflare-workers"
       },
       "seenWorkflowRunIds": [
+        52785221534,
+        52785221659,
         52780871596,
         52780014354,
         52780014365,
         52778892719,
-        52777145779,
         52777145775,
+        52777145779,
         52771981762,
-        52768980278,
-        52768980395,
-        52731881571
+        52768980278
       ]
     }
   },
