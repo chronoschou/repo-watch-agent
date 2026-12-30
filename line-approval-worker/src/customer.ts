@@ -39,7 +39,7 @@ export function redact(text: string): string {
 		);
 }
 
-async function push(env: CustomerEnv, text: string): Promise<void> {
+export async function push(env: Pick<CustomerEnv, "LINE_CHANNEL_ACCESS_TOKEN" | "LINE_OWNER_USER_ID">, text: string): Promise<void> {
 	const response = await fetch("https://api.line.me/v2/bot/message/push", {
 		method: "POST",
 		headers: {

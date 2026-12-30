@@ -1,4 +1,5 @@
 import { flushOutbox, handleGroupEvent, processCustomerMessages, relayResults } from "./customer.ts";
+import { handleBlocked, pollZenisis } from "./watch.ts";
 import { complete, REPO_WATCH_CAP, type Message } from "./llm.ts";
 
 type Env = {
@@ -802,6 +803,9 @@ export default {
 		if (request.method === "POST" && url.pathname === "/github/question") {
 			return handleQuestionFetch(request, env);
 		}
+		if (request.method === "POST" && url.pathname === "/fym/blocked") {
+			return handleBlocked(env, request);
+		}
 		if (request.method === "POST" && url.pathname === "/llm") {
 			return handleLlm(request, env);
 		}
@@ -823,7 +827,7 @@ export default {
 		if (controller.cron !== "*/30 * * * *") {
 			ctx.waitUntil(
 				(async () => {
-					for (const step of [processCustomerMessages, flushOutbox, relayResults]) {
+					for (const step of [processCustomerMessages, flushOutbox, relayResults, pollZenisis]) {
 						try {
 							await step(env);
 						} catch (error) {

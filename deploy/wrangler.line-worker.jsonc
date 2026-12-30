@@ -12,6 +12,7 @@
       "id": "04b1bbe4e16e43a2aeb267db48794876"
     }
   ],
+  "services": [{ "binding": "ZENISIS_APP", "service": "zenisis-production" }],
   "vars": {
     "GITHUB_DISPATCH_REPO": "chronoschou/repo-watch-agent"
   },
